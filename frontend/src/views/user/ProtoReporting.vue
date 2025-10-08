@@ -6,28 +6,13 @@
     <!-- Header Section -->
     <header class="sticky-top bg-dark bg-opacity-75 border-bottom">
       <div class="d-flex justify-content-between align-items-center p-3">
-        <h1 class="text-primary fw-bold mb-0">BlockWatch</h1>
+        <h1 class="text-primary fw-bold mb-0"><i class="bi bi-shield-plus me-3"></i>BlockWatch</h1>
         <nav class="d-none d-md-flex">
           <a href="#" :class="{'text-secondary': activeTab !== 'report', 'text-primary': activeTab === 'report'}" @click="toggleTab('report')" class="px-3 nav-link">
             <i class="bi bi-pencil-square"></i> Write a Report
           </a>
-          <a href="#" :class="{'text-secondary': activeTab !== 'track', 'text-primary': activeTab === 'track'}" @click="toggleTab('track')" class="px-3 nav-link">
-            <i class="bi bi-file-earmark-text"></i> View Reports
-          </a>
           <a href="#" :class="{'text-secondary': activeTab !== 'guide', 'text-primary': activeTab === 'guide'}" @click="toggleTab('guide')" class="px-3 nav-link">
             <i class="bi bi-question-circle"></i> User Guide
-          </a>
-        </nav>
-        <!-- Mobile Navigation -->
-        <nav class="d-md-none">
-          <a href="#" :class="{'text-secondary': activeTab !== 'report', 'text-primary': activeTab === 'report'}" @click="toggleTab('report')" class="px-3">
-            <i class="bi bi-pencil-square"></i>
-          </a>
-          <a href="#" :class="{'text-secondary': activeTab !== 'track', 'text-primary': activeTab === 'track'}" @click="toggleTab('track')" class="px-3">
-            <i class="bi bi-file-earmark-text"></i>
-          </a>
-          <a href="#" :class="{'text-secondary': activeTab !== 'guide', 'text-primary': activeTab === 'guide'}" @click="toggleTab('guide')" class="px-3">
-            <i class="bi bi-question-circle"></i>
           </a>
         </nav>
       </div>
@@ -38,9 +23,6 @@
       <div class="d-flex gap-3 justify-content-start mx-auto" style="width: 80%;">
         <button class="btn btn-outline-secondary w-20" :class="{'active': activeTab === 'report'}" @click="toggleTab('report')">
           Report an Activity
-        </button>
-        <button class="btn btn-outline-secondary w-20" :class="{'active': activeTab === 'track'}" @click="toggleTab('track')">
-          Track a Report
         </button>
         <button class="btn btn-outline-secondary w-20" :class="{'active': activeTab === 'guide'}" @click="toggleTab('guide')">
           User Guide
@@ -73,20 +55,20 @@
           <p v-if="uploadStatus">{{ uploadStatus }}</p>
 
           <!-- Preview Images or Videos -->
-            <div v-if="previewUrls.length" class="mt-3">
-              <div class="d-flex flex-wrap">
-                <div v-for="(url, index) in previewUrls" :key="index" class="me-3 mb-3 position-relative" style="width: 80px; height: 80px;">
-                  <!-- Image Preview -->
-                  <img v-if="isImage(url)" :src="url" alt="Preview" class="preview-img" />
+          <div v-if="previewUrls.length" class="mt-3">
+            <div class="d-flex flex-wrap">
+              <div v-for="(url, index) in previewUrls" :key="index" class="me-3 mb-3 position-relative" style="width: 80px; height: 80px;">
+                <!-- Image Preview -->
+                <img v-if="isImage(url)" :src="url" alt="Preview" class="preview-img" />
 
-                  <!-- Video Preview -->
-                  <video v-else-if="isVideo(url)" :src="url" controls class="preview-img"></video>
+                <!-- Video Preview -->
+                <video v-else-if="isVideo(url)" :src="url" controls class="preview-img"></video>
 
-                  <!-- Remove Preview -->
-                  <i @click="removePreview(index)" class="bi bi-x-octagon cursor-pointer position-absolute top-0 end-0 text-black"></i>
-                </div>
+                <!-- Remove Preview -->
+                <i @click="removePreview(index)" class="bi bi-x-octagon cursor-pointer position-absolute top-0 end-0 text-black"></i>
               </div>
             </div>
+          </div>
         </div>
 
         <!-- Submit Button -->
@@ -96,71 +78,25 @@
       </div>
     </div>
 
-    <!-- Track Report Content -->
-  <div v-if="activeTab === 'track'" class="tab-content mt-3 mx-auto" style="width: 80%;">
-  <div class="bg-dark text-light p-4 rounded-3 mb-4">
-    <h3>📋 View Tracking Reports</h3>
-    <input v-model="searchName" type="text" class="form-control custom-input my-2" placeholder="Search by anonymous name" />
-
-    <div class="mt-3">
-      <!-- Report Status Filters -->
-      <div class="d-flex gap-2 mb-3">
-        <span class="badge bg-primary">unverified</span>
-        <span class="badge bg-secondary">in progress</span>
-        <span class="badge bg-success">verified</span>
-      </div>
-
-      <!-- Cards for Each Report -->
-      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-        <div
-          v-for="(report, index) in filteredReports"
-          :key="index"
-          class="col"
-        >
-          <div class="card bg-dark text-light shadow-sm">
-            <div class="card-body">
-              <h5 class="card-title">Alias: {{ report.name }}</h5>
-               <p class="card-text">
-                <strong>Reported Incidents: </strong>
-                <span> {{ report.description }}</span>
-               </p>
-              <p class="card-text">
-                <strong>Report Status: </strong>
-                <span :class="getStatusClass(report.status)">{{ report.status }}</span>
-              </p>
-             <div class="card-text">
-              <p>{{ report.message ? report.message : "No message provided" }}</p>
-            </div>
-              <!-- Message Section -->
-              <div class="d-flex gap-2 mt-3">
-                <i class="bi bi-chat-dots"></i>
-                <input
-                  v-model="report.message"
-                  placeholder="Message to follow up"
-                  class="form-control d-inline-block w-75 bg-dark text-light p-2"
-                />
-                <i class="bi bi-send pt-2 cursor ms-auto" @click="sendMessage(report)">send</i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- No Data Message -->
-      <div v-if="!filteredReports.length" class="text-center text-muted mt-4">
-        No reports found matching your search.
-      </div>
-    </div>
-  </div>
-</div>
-
-
     <!-- User Guide Content -->
     <div v-if="activeTab === 'guide'" class="tab-content mt-3 mx-auto" style="width: 80%;">
       <div class="bg-dark text-light p-4 rounded-3 text-center">
         <button class="btn btn-info" @click="showGuide">Watch Guide</button>
       </div>
     </div>
+
+    <!-- Mobile Navigation Footer -->
+    <footer class="d-md-none position-fixed bottom-0 start-0 w-100 bg-dark bg-opacity-75">
+      <div class="d-flex justify-content-around p-3">
+        <a href="#" :class="{'text-secondary': activeTab !== 'report', 'text-primary': activeTab === 'report'}" @click="toggleTab('report')" class="px-3 text-decoration-none">
+          <i class="bi bi-pencil-square"><span class="fs-6">write a report</span></i>
+        </a>
+        <a href="#" :class="{'text-secondary': activeTab !== 'guide', 'text-primary': activeTab === 'guide'}" @click="toggleTab('guide')" class="px-3 text-decoration-none">
+          <i class="bi bi-question-circle"><span class="fs-6">user guide</span></i>
+        </a>
+      </div>
+    </footer>
+
   </div>
 </template>
 
@@ -171,7 +107,9 @@
   border: 1px solid white;
   color: white;
 }
-
+.bi{
+  background-color: transparent;
+}
 .custom-input::placeholder {
   color: white;
 }
@@ -240,6 +178,12 @@ export default {
         this.activeTab = tab;
       }
     },
+      getApiBase() {
+      const isNgrok = location.hostname.includes("ngrok");
+      return isNgrok
+        ? `http://${location.hostname}`
+        : "http://localhost:3000";
+    },
     getStatusClass(status) {
       switch (status) {
         case 'unverified':
@@ -273,7 +217,7 @@ export default {
       });
 
       // Send the files to the server
-      axios.post('https://servern.loophole.site/upload', formData, {
+      axios.post('http://localhost:3000/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       .then((response) => {
@@ -293,7 +237,7 @@ export default {
       const fileName = this.uploadedFileNames[index];
 
       // Send a request to delete the file from the server
-      axios.delete(`https://servern.loophole/delete-file/${fileName}`)
+      axios.delete(`http://localhost:3000/delete-file/${fileName}`)
         .then(() => {
           // Remove the preview URL and file name from the arrays
           this.previewUrls.splice(index, 1);
@@ -334,7 +278,7 @@ export default {
       this.uploadStatus = 'Uploading...';
 
       // Send the form data to the server
-      axios.post('https://servern.loophole.site/report', formData, {
+      axios.post('http://localhost:3000/report', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       .then(() => {
@@ -350,11 +294,13 @@ export default {
       this.description = '';
       this.previewUrls = [];
       this.uploadedFileNames = [];
+      this.uploadStatus = '';
     },
 
     async fetchUserIdentity() {
+
       try {
-        const response = await axios.get("https://servern.loophole/get-identity-session", { withCredentials: true });
+        const response = await axios.get("http://localhost:3000/get-identity-session", { withCredentials: true });
         this.userIdentity = response.data.userIdentity || '';
         console.log("Fetched user identity:", this.userIdentity);
         if (this.userIdentity) {
@@ -364,27 +310,6 @@ export default {
         console.error("Error fetching user identity:", error);
       }
     },
-
-    async fetchReports(userIdentity) {
-      if (!userIdentity) {
-        console.warn("User identity is not set. Cannot fetch reports.");
-        return;
-      }
-
-      try {
-        const response = await axios.get(`https://servern.loophole.site/reports?userIdentity=${userIdentity}`, {
-          withCredentials: true,
-        });
-        this.reports = response.data || [];
-      } catch (error) {
-        console.error("Error fetching reports:", error);
-      }
-    },
-
-    sendMessage(report) {
-      console.log('Sending message for report:', report);
-    },
-
     isImage(url) {
       return url.endsWith('.jpg') || url.endsWith('.png') || url.endsWith('.jpeg');
     },

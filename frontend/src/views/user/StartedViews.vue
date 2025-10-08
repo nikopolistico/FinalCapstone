@@ -1,17 +1,24 @@
 <template>
-  <div id="user-identity" class="d-flex justify-content-center align-items-center min-vh-100 bg-dark">
-    <div class="container bg-transparent text-light p-4 rounded shadow-lg mb-5" style="max-width: 400px;">
-      <!-- Logo -->
-      <img src="@/assets/logo.png" alt="logo" class="logo mb-4 d-block mx-auto" />
+  <!-- Top Header -->
+  <header class="bg-dark text-light py-3">
+    <div class="container d-flex justify-content-between align-items-center">
+      <h1 class="text-primary fw-bold mb-0">
+        <i class="bi bi-shield-plus me-3"></i>BlockWatch
+      </h1>
+    </div>
+  </header>
 
-      <!-- Display identity -->
-      <h3 class="text-start">Welcome Users</h3>
+  <!-- Main Content -->
+  <div class="d-flex justify-content-center align-items-center mt-5 bg-dark">
+    <div class="container bg-transparent text-light p-4 rounded shadow-lg" style="max-width: 450px;">
+      <h3 class="text-primary p-2">Welcome Users</h3>
+      <div class="border border-1 mb-2"></div>
       <div v-if="userIdentity" class="form-group mb-3">
         <label for="identity" class="form-label">Your Location: </label>
         <p class="text-center">{{ userIdentity }}</p>
       </div>
       <div v-else>
-        <p class="text-center">Determining your location...plese wait !!</p>
+        <p class="text-center">Determining your location... please wait!!</p>
       </div>
 
       <!-- Connect Button -->
@@ -24,22 +31,22 @@
 </template>
 
 <style scoped>
-#user-identity {
-  background-color: #262529;
-}
-
-.logo {
-  width: 100px;
-  height: auto;
-  z-index: 10;
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
 }
 </style>
 
 
+
 <script>
+import backgroundImage from "@/assets/b1.jpeg";
+
 export default {
   data() {
     return {
+      backgroundImage,
       userIdentity: "", // To store the fetched identity
       connectionStatus: "", // To store connection status message
       statusColor: "black", // Status message color
@@ -74,7 +81,7 @@ export default {
     },
 
     // Reverse geocode the coordinates if no known location matches
-    reverseGeocode(latitude, longitude) {
+   reverseGeocode(latitude, longitude) {
       const url = `https://api.geoapify.com/v1/geocode/reverse?lat=${latitude}&lon=${longitude}&apiKey=40ab30f288d142e9bc097f4b490d76f9`;
 
       fetch(url)
@@ -83,7 +90,7 @@ export default {
           if (data.features && data.features.length > 0) {
             const displayName = data.features[0].properties.formatted; // Get the full address
 
-            if (displayName.includes("Butuan")) {
+            if (displayName.includes("Mahay")) {
               this.userIdentity = "Mahay"; // Set identity to "Mahay"
               this.connectionStatus = "Identity: Brgy. Mahay";
               this.statusColor = "green";
@@ -122,7 +129,7 @@ export default {
         this.connectionStatus = "Connecting...";
         this.statusColor = "black";
 
-        const response = await fetch("https://servern.loophole.site/connect", {
+        const response = await fetch("http://localhost:3000/connect", {
           method: "POST",
           credentials: "include",
           headers: {

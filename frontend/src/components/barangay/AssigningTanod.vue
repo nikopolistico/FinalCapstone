@@ -1,107 +1,133 @@
 <template>
   <div class="container mt-5 bg-dark text-light p-4 rounded">
-    <div class="row">
-      <!-- Left Column: Reports -->
-      <div class="col-md-6">
-        <div class="card bg-transparent text-light shadow p-3 mb-5 rounded-3">
-          <div class="card-header bg-dark text-light">
-            <h3>📋 View Reports</h3>
-          </div>
-          <ul class="list-group list-group-flush">
-            <li
-              class="list-group-item bg-dark text-light rounded mb-3"
-              v-for="(report, index) in reports"
-              :key="index"
-            >
-              <div class="card bg-transparent shadow p-3 text-light rounded-3 mb-3">
+    <!-- View Reports Header Card -->
+    <div class="card bg-transparent text-light shadow p-3 mb-5 rounded-3">
+      <div class="card-header bg-dark text-light">
+        <h3>📋 View Reports</h3>
+      </div>
+    </div>
+    <nav class="nav nav-tabs" id="nav-tab" role="tablist">
+      <a class="nav-link active" id="nav-assign-tab" data-bs-toggle="tab" href="#nav-assign" role="tab" aria-controls="nav-assign" aria-selected="true">Assigned Reports</a>
+      <a class="nav-link" id="nav-unassign-tab" data-bs-toggle="tab" href="#nav-unassign" role="tab" aria-controls="nav-unassign" aria-selected="false">Unassigned Reports</a>
+    </nav>
+
+    <!-- Report Cards in Two Columns -->
+    <div class="tab-content mt-4" id="nav-tabContent">
+
+        <!-- Assigned Reports Tab -->
+        <div class="tab-pane fade show active" id="nav-assign" role="tabpanel" aria-labelledby="nav-assign-tab">
+          <div class="row row-cols-1 row-cols-md-2">
+            <div v-for="(report, index) in assignedReports" :key="index" class="col-md-6 col-lg-6">
+              <div class="card bg-transparent border border-light text-light shadow p-3 mb-5 rounded-3">
                 <div class="card-header">
                   Feature
                 </div>
                 <div class="card-body">
-                  <h5 class="card-title"><label>Anonymized Name: </label> <strong> {{ report.anonyname }}</strong></h5>
-                  <p class="card-text border border-1 mb-2 p-2">
+                  <h5 class="card-title"><label>Anonymized Name: </label>{{ report.anonyname }}</h5>
+                  <p class="card-text">
                     <label>Description: </label>
-                    <span class="p-4"> {{ report.description }}</span>
+                    <span class="p-4 d-block" style="max-height: 75px; overflow-y: scroll;">
+                      {{ report.description }}
+                    </span>
                   </p>
                   <p class="card-text mb-2">
                     <label>Status: </label>
                     <span class="text-danger fw-bold p-2">{{ report.status }}</span>
                   </p>
-
-                  <div>
-                    <!-- Check if the report has been assigned, if not show the tanod selection -->
-                    <div
-                      v-if="!isAssigned(report.crimeId)"
-                      class="d-flex align-items-center"
-                      style="border:3px solid #007bff; background:transparent; padding:16px; border-radius:8px; margin:8px 0; z-index:1000; position:relative;"
-                    >
-                      <label for="tanod-select" class="me-2">Assign Tanod: </label>
-                      <select
-                        v-model="selectedTanod[report.crimeId]"
-                        @change="assignTanod(report, selectedTanod[report.crimeId])"
-                        class="form-select form-select-sm ms-2"
-                        id="tanod-select"
-                      >
-                        <option value="">Select tanod</option>
-                        <option
-                          v-for="tanod in tanods"
-                          :value="JSON.stringify({ id: tanod.id, name: tanod.username })"
-                          :key="tanod.id"
-                        >
-                          {{ tanod.username }}
-                        </option>
-                      </select>
-                    </div>
-
-                    <!-- Display assigned info if the report is already assigned -->
-                    <div v-else class="card-footer text-muted assigned-info">
-                      <div v-for="(assignment, index) in assignments" :key="index">
-                        <div v-if="assignment.crime_id == report.crimeId">
-                          <p class="mb-1 text-white"><span class="text-success">Assigned to: </span>{{ assignment.assigned_to }}</p>
-                          <p class="mb-0 text-white"><span class="text-success">Assigned at: </span>{{ assignment.assigned_at }}</p>
-                        </div>
-                      </div>
-                    </div>
+                  <div class="card-footer text-muted assigned-info">
+                    <p class="mb-1 text-white"><span class="text-success">Assigned to: </span>{{ report.assignedTo }}</p>
+                    <p class="mb-0 text-white"><span class="text-success">Assigned at: </span>{{ report.assignedAt }}</p>
                   </div>
                 </div>
               </div>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Right Column: Tanods -->
-      <div class="col-md-6">
-        <div class="card bg-transparent text-light rounded shadow p-3 mb-5">
-          <div class="card-header bg-dark text-light">
-            <h3>👮 Assigned Report Count</h3>
+            </div>
           </div>
-          <table v-if="tanods.length" class="table table-bordered table-dark text-light">
-            <thead class="bg-dark">
-              <tr>
-                <th>Username</th>
-                <th>Assigned Reports</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="tanod in tanods" :key="tanod.id">
-                <td>{{ tanod.username }}</td>
-                <td>
-                  <span v-if="tanod.assignmentCount !== undefined">
-                    {{ tanod.assignmentCount }}
-                  </span>
-                  <span v-else>No assignments</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <p v-else class="text-center text-muted">No matching tanods found.</p>
         </div>
-      </div>
+
+        <!-- Unassigned Reports Tab -->
+        <div class="tab-pane fade" id="nav-unassign" role="tabpanel" aria-labelledby="nav-unassign-tab">
+          <div class="row row-cols-1 row-cols-md-2">
+            <div v-for="(report, index) in unassignedReports" :key="index" class="col-md-6 col-lg-6">
+              <div class="card bg-transparent border border-light text-light shadow p-3 mb-5 rounded-3">
+                <div class="card-header">
+                  Feature
+                </div>
+                <div class="card-body">
+                  <h5 class="card-title"><label>Anonymized Name: </label> <strong> {{ report.anonyname }}</strong></h5>
+                  <p class="card-text">
+                    <label>Description: </label>
+                    <span class="p-4 d-block" style="max-height: 75px; overflow-y: scroll;">
+                      {{ report.description }}
+                    </span>
+                  </p>
+                  <p class="card-text mb-2">
+                    <label>Status: </label>
+                    <span class="text-danger fw-bold p-2">{{ report.status }}</span>
+                  </p>
+                  <div v-if="!isAssigned(report.crimeId)" class="d-flex align-items-center" style="border:3px solid #007bff; background:transparent; padding:16px; border-radius:8px; margin:8px 0; z-index:1000; position:relative;">
+                    <label for="tanod-select" class="me-2">Assign Tanod: </label>
+                    <select
+                      v-model="selectedTanod[report.crimeId]"
+                      @change="assignedTanod(report, selectedTanod[report.crimeId])"
+                      class="form-select form-select-sm ms-2"
+                      id="tanod-select"
+                    >
+                      <option value="">Select tanod</option>
+                      <option v-for="tanod in tanods" :value="JSON.stringify({ id: tanod.id, name: tanod.username })" :key="tanod.id">
+                        {{ tanod.username }}
+                      </option>
+                    </select>
+                  </div>
+                  <!-- Success message after assignment -->
+                  <div v-if="report.assignmentStatus" class="alert alert-success mt-3">
+                    {{ report.assignmentStatus }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
     </div>
+
   </div>
 </template>
+
+
+<style scoped>
+/* Ensure the modal takes the full screen and center content */
+.small-img {
+  max-width: 200px; /* Set a maximum width for the images/videos */
+  max-height: 200px; /* Set a maximum height for the images/videos */
+  object-fit: cover; /* Ensure the media covers the area without distortion */
+  margin-bottom: 15px; /* Add some space below each media item */
+}
+.media-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Center the content inside each column */
+.col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Apply a fixed size and center images/videos inside the modal */
+.media-media {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+</style>
 
 <script>
 import axios from 'axios';
@@ -111,69 +137,75 @@ export default {
   name: 'AssigningTanod',
   data() {
     return {
-      tanods: [],
-      reports: [],
-      assignments: [],
-      selectedTanod: reactive({}),  // Track selected tanods by crimeId
+      tanods: [], // To store tanods
+      reports: [], // To store crime reports
+      selectedTanod: reactive({}), // Track selected tanods by crimeId
       userIdentity: '', // Placeholder for user identity
+      assignedCrimes: [], // To store assigned crimes
     };
   },
   async created() {
-    await this.fetchTanods();
-    await this.fetchAssignments();
-    await this.fetchAssignmentsCount();
-    await this.fetchUserIdentity(); // Fetch the user identity first
+    await this.fetchTanods(); // Fetch tanods list
+    await this.fetchAssignedCrimes(); // Fetch assigned crimes
+    await this.fetchUserIdentity(); // Fetch user identity for API calls
+    await this.fetchReports(); // Fetch reports for display
+  },
+  computed: {
+    // Filter reports to get assigned ones
+    assignedReports() {
+      return this.reports.filter(report => this.isAssigned(report.crimeId));
+    },
+    // Filter reports to get unassigned ones
+    unassignedReports() {
+      return this.reports.filter(report => !this.isAssigned(report.crimeId));
+    },
   },
   methods: {
+    // Fetch base API URL
     getApiBase() {
       const isNgrok = location.hostname.includes("ngrok");
-      return isNgrok
-        ? `http://${location.hostname}`
-        : "http://localhost:3000";
+      return isNgrok ? `http://${location.hostname}` : "http://localhost:3000";
     },
 
-    // Fetch reports from the backend API
+    // Fetch crime reports from the backend API
     async fetchReports() {
-      const apiBase = this.getApiBase(); // Get the base API URL
-      const userIdentity = this.userIdentity; // User identity should already be available here
+      const apiBase = this.getApiBase();
+      const userIdentity = this.userIdentity;
 
       try {
-        // Ensure user identity is available before making the request
         if (!userIdentity) {
           console.error("User identity is not available");
           return;
         }
 
-        // Fetch crime reports based on the user identity
-        const response = await axios.get(`${apiBase}/blockchain/reports?userIdentity=${encodeURIComponent(userIdentity)}`, {
-          withCredentials: true,  // Include cookies with the request
-        });
+        const response = await axios.get(
+          `${apiBase}/blockchain/reports?userIdentity=${encodeURIComponent(userIdentity)}`,
+          { withCredentials: true }
+        );
 
-        // Check if the response is valid and contains the expected data
         if (response && Array.isArray(response.data)) {
-          const data = response.data;
-
-          // Map through the data and attach assignment info
-          this.reports = data.map(report => {
-            const assignment = this.assignments.find(a => a.crimeId === report.crimeId);
-            if (assignment) {
-              report.assignedTo = assignment.assigned_to;
-              report.assignedAt = assignment.assigned_at;
-            } else {
-              report.assignedTo = null;
-              report.assignedAt = null;
-            }
-            return report;
-          });
+          this.reports = response.data;
         } else {
-          console.error("Invalid response data format:", response.data);
+          console.error("Invalid response format:", response.data);
         }
       } catch (err) {
         console.error('Fetch reports failed:', err);
       }
     },
 
-    // Fetch the user identity from the backend
+    // Fetch the assigned crime data from the backend
+    async fetchAssignedCrimes() {
+      try {
+        const response = await fetch('http://localhost:3000/assigned-crimes');
+        const data = await response.json();
+        this.assignedCrimes = data; // Update assigned crimes data
+        console.log(this.assignedCrimes); // Log for debugging
+      } catch (error) {
+        console.error('Error fetching assigned crimes:', error);
+      }
+    },
+
+    // Fetch user identity from the backend
     async fetchUserIdentity() {
       try {
         const response = await axios.get('http://localhost:3000/get-identity-session', {
@@ -181,11 +213,8 @@ export default {
         });
 
         if (response.status === 200) {
-          this.userIdentity = response.data.userIdentity; // Make sure this is the correct property
+          this.userIdentity = response.data.userIdentity;
           console.log("User Identity:", this.userIdentity);
-
-          // After fetching user identity, call fetchReports
-          this.fetchReports();  // Fetch reports only when user identity is available
         } else {
           console.error("Failed to retrieve user identity:", response.data.message);
         }
@@ -194,33 +223,30 @@ export default {
       }
     },
 
-    // Fetch assignments from the backend API
-    async fetchAssignments() {
-      try {
-        const res = await axios.get('http://localhost:3000/assignments', { withCredentials: true });
-        this.assignments = res.data || [];
-      } catch (err) {
-        console.error('Fetch assignments failed:', err);
-      }
-    },
-
     // Fetch tanods from the backend API
     async fetchTanods() {
       try {
-        const res = await axios.get('http://localhost:3000/tanods', { withCredentials: true });
-        this.tanods = res.data || [];
-      } catch (err) {
-        console.error('Fetch tanods failed:', err);
+        const resTanods = await fetch(`http://localhost:3000/tanods?userIdentity=${this.userIdentity}`, {
+          method: 'GET',
+          credentials: 'include' // Include cookies for session management
+        });
+        if (!resTanods.ok) {
+          throw new Error('Network response was not ok');
+        }
+
+        this.tanods = await resTanods.json(); // Store the fetched tanods in the tanods array
+      } catch (error) {
+        console.error('Fetch tanods failed:', error);
       }
     },
 
-    // Check if the report is assigned by checking the assignments list
+    // Check if the report is already assigned to a tanod
     isAssigned(crimeId) {
-      return this.assignments.some(assignment => assignment.crime_id == crimeId);
+      return this.assignedCrimes.some(assignedCrimes => assignedCrimes.assignedCrimeId === crimeId);
     },
 
-    // Assign a tanod to a report
-    async assignTanod(report, selectedValue) {
+    // Assign a Tanod to a report
+    async assignedTanod(report, selectedValue) {
       if (this.isAssigned(report.crimeId)) {
         alert(`This report is already assigned to ${this.getAssignedTo(report.crimeId)}!`);
         return;
@@ -232,48 +258,34 @@ export default {
         const crimeId = report.crimeId;
         const tanodId = tanodData.id;
 
-        const res = await axios.post('http://localhost:3000/assign', {
+        const requestData = {
           crimeId: crimeId,
           tanodId: tanodId,
-        });
+          anonyname: report.anonyname,
+          description: report.description,
+          status: report.status,
+          category: report.category,
+          assignedTo: tanodData.name,
+          assignedAt: new Date().toISOString(),
+          mediaLink: report.mediaLink,
+          userIdentity: this.userIdentity,
+        };
+
+        const res = await axios.post('http://localhost:3000/assigned', requestData);
 
         if (res.status === 200) {
           report.assignedTo = tanodData.name;
-          report.assignedAt = new Date().toISOString();
-          alert(`Successfully assigned to ${tanodData.name}`);
+          report.assignedAt = requestData.assignedAt;
+           // Add success message to the report (it can be shown in the template)
+          report.assignmentStatus = `Successfully assigned to ${tanodData.name} on ${new Date().toLocaleString()}`;
 
-          // Update the assignments array with new assignment data
-          this.assignments.push({
-            crimeId: report.crimeId,
-            assigned_to: tanodData.name,
-            assigned_at: report.assignedAt,
-            assigned: 1,
-          });
-
-          // Store the selected tanod correctly as an object for this specific report
           this.selectedTanod[report.crimeId] = tanodData;
         } else {
           alert(res.data.error || 'Assignment failed');
         }
       } catch (error) {
         console.error('Assignment error:', error);
-        alert(error.message);
-      }
-    },
-
-    // Fetch assignment counts for each tanod
-    async fetchAssignmentsCount() {
-      try {
-        const res = await axios.get('http://localhost:3000/assignments/count', { withCredentials: true });
-        const data = res.data || [];
-
-        this.tanods = this.tanods.map(tanod => {
-          const count = data.find(item => item.tanod_id === tanod.id)?.count || 0;
-          tanod.assignmentCount = count;
-          return tanod;
-        });
-      } catch (err) {
-        console.error('Fetch assignment counts failed:', err);
+        alert('Error occurred during assignment: ' + error.message);
       }
     },
   },

@@ -2,7 +2,7 @@
   <div class="container-fluid d-flex">
     <!-- Sidebar -->
     <aside id="sidebar" class="bg-dark text-light p-3 d-flex flex-column" style="width: 250px; height: 100vh;">
-      <h1 class="text-center text-primary mb-4 fs-4">Admin Dashboard</h1>
+      <h1 class="text-center text-primary mb-4 fs-6"><i class="bi bi-shield-plus me-3"></i>{{ userIdentity }} Dashboard</h1>
       <nav class="flex-grow-1">
         <ul class="list-unstyled">
           <li>
@@ -18,7 +18,15 @@
               class="d-flex align-items-center p-2 text-light rounded mb-2"
               :class="{ 'bg-primary': activePage === 'verified', 'text-white': activePage === 'verified' }"
             >
-              <i class="bi bi-check-circle-fill me-3"></i> Verified/Unverified
+              <i class="bi bi-check-circle-fill me-3"></i> Verified
+            </button>
+          </li>
+              <li>
+            <button @click="selectPage('unverified')"
+              class="d-flex align-items-center p-2 text-light rounded mb-2"
+              :class="{ 'bg-primary': activePage === 'unverified', 'text-white': activePage === 'unverified' }"
+            >
+              <i class="bi bi-x-octagon-fill me-3"></i> Unverified
             </button>
           </li>
           <li>
@@ -36,6 +44,11 @@
             >
               <i class="bi bi-person-add me-3"></i> Tanod Registration
             </button>
+          </li>
+          <li class="mt-4 p-4">
+              <div class="d-flex justify-content-center align-items-center flex-grow-1">
+                <img :src="avatar" alt="Rounded circle image" class="img-thumbnail rounded-circle" height="200" width="150"/>
+            </div>
           </li>
         </ul>
       </nav>
@@ -70,6 +83,10 @@
   transition: all 0.3s ease;
 }
 
+.bi{
+  background-color: transparent;
+}
+
 button {
   width: 100%;
   padding: 10px;
@@ -94,22 +111,32 @@ button:hover {
 
 
 <script>
+
+import avatar from '@/assets/brgycaptain.png';
+import axios from 'axios';
 import DashboardaView from '@/components/barangay/DashboardaView.vue';
 import Assigning from '@/components/barangay/AssigningTanod.vue';
 import TanodRegistration from '@/components/barangay/TanodRegistration.vue';
-import UnVerified_Verified from '@/components/barangay/UnVerified_Verified.vue';
+import VerifiedReports from '@/components/barangay/VerifiedReports.vue';
+import UnverifiedReports from '@/components/barangay/UnverifiedReports.vue';
 
 export default {
   components: {
     DashboardaView,
     Assigning,
     TanodRegistration,
-    UnVerified_Verified,
+    VerifiedReports,
+    UnverifiedReports
   },
   data() {
     return {
+      avatar,
       activePage: 'dashboard', // Default to 'dashboard' page
+      userIdentity: '', // Placeholder for user identity
     };
+  },
+  created() {
+    this.fetchUserIdentity(); // Fetch user identity for API calls
   },
   computed: {
     // Dynamically determine which component to render based on activePage
@@ -118,7 +145,9 @@ export default {
         case 'assign':
           return 'Assigning';
         case 'verified':
-          return 'UnVerified_Verified';
+          return 'VerifiedReports';
+        case 'unverified':
+          return 'UnverifiedReports';
         case 'tanodregistration':
           return 'TanodRegistration';
         case 'dashboard':
@@ -132,9 +161,50 @@ export default {
     selectPage(page) {
       this.activePage = page;
     },
+
+    // Fetch user identity from the backend
+    async fetchUserIdentity() {
+      try {
+        const response = await axios.get('http://localhost:3000/get-identity-session', {
+          withCredentials: true,
+        });
+
+        if (response.status === 200) {
+          this.userIdentity = response.data.userIdentity;
+          if (this.userIdentity === 'org1-admin') {
+            this.userIdentity = 'Mahay';
+          } else if (this.userIdentity === 'org2-admin') {
+            this.userIdentity = 'Buenavista';
+          }
+
+          console.log("User Identity:", this.userIdentity);
+        } else {
+          console.error("Failed to retrieve user identity:", response.data.message);
+        }
+      } catch (error) {
+        console.error("Error fetching user identity:", error);
+      }
+    },
     logout() {
-      // Logic for logging out
-      console.log("Logging out...");
+
+      try {
+        axios.post('http://localhost:3000/logout', {}, { withCredentials: true })
+          .then(response => {
+            if (response.status === 200) {
+              console.log("Logout successful:", response.data.message);
+              // Redirect to login page or homepage after logout
+              this.$router.push('/login-admin'); // Redirect to login page
+            } else {
+              console.error("Logout failed:", response.data.message);
+            }
+          })
+          .catch(error => {
+            console.error("Error during logout request:", error);
+          });
+      }
+      catch (error) {
+        console.error("Error during logout:", error);
+      }
     }
   }
 };

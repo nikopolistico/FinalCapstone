@@ -143,6 +143,7 @@
             <div v-if="currentMedia.types[index] === 'video'">
               <video controls class="w-100 small-img rounded-3">
                 <source :src="url" type="video/mp4" />
+                <source :src="url" type="video/ogg" />
                 Your browser does not support the video tag.
               </video>
             </div>
@@ -215,6 +216,7 @@
             <div v-if="currentMedia.types[index] === 'video'">
               <video controls class="w-100 small-img rounded-3">
                 <source :src="url" type="video/mp4" />
+                <source :src="url" type="video/ogg" />
                 Your browser does not support the video tag.
               </video>
             </div>
@@ -235,6 +237,12 @@
 
 <style scoped>
 /* Ensure the modal takes the full screen and center content */
+.small-img {
+  max-width: 200px; /* Set a maximum width for the images/videos */
+  max-height: 200px; /* Set a maximum height for the images/videos */
+  object-fit: cover; /* Ensure the media covers the area without distortion */
+  margin-bottom: 15px; /* Add some space below each media item */
+}
 .media-modal {
   position: fixed;
   top: 0;
@@ -350,23 +358,51 @@ export default {
     this.fetchUserIdentity();
   },
   methods: {
-    viewMedia(mediaLink) {
-    // Split the mediaLink string by commas to get multiple image URLs
-    const mediaUrls = mediaLink.split(',');  // Creates an array of URLs
+ viewMedia(mediaLink) {
+  // Split the mediaLink string by commas to get multiple URLs
+  const mediaUrls = mediaLink.split(',');  // Creates an array of URLs
+  console.log("Media URLs:", mediaUrls); // Log the array of media URLs
 
-    console.log("Media URLs:", mediaUrls); // Log the array of media URLs
-    // Check if the URLs are image types or videos
-    const mediaTypes = mediaUrls.map(url => {
-      const fileExtension = url.split('.').pop().toLowerCase();
-      return fileExtension === 'mp4' ? 'video' : 'image';
-    });
+  // Function to determine media type based on URL
+  const getMediaType = async (url) => {
+    try {
+      // Perform a HEAD request to fetch headers and check Content-Type
+      const response = await axios.head(url); // This is a HEAD request to get only the headers
+      const contentType = response.headers['content-type'].toLowerCase();
 
-    // Set the current media to display the list of URLs and their types
+      console.log('Content-Type:', contentType);  // Log the content type for debugging
+
+      // Determine media type based on Content-Type header
+      if (contentType.includes('video')) {
+        return 'video';  // It's a video if the content type includes 'video'
+      } else if (contentType.includes('image')) {
+        return 'image';  // It's an image if the content type includes 'image'
+      } else {
+        return 'unknown';  // If it doesn't match known types
+      }
+    } catch (error) {
+      console.error('Error fetching media type:', error);
+      return 'unknown';  // Return 'unknown' in case of an error
+    }
+  };
+
+  // Map each URL to its media type using async calls
+  const mediaTypes = Promise.all(
+    mediaUrls.map(async (url) => {
+      const type = await getMediaType(url);  // Get the type for each URL
+      return type;
+    })
+  );
+
+  // Once mediaTypes are resolved, set the current media
+  mediaTypes.then((types) => {
+    console.log("Detected Media Types:", types); // Log detected media types
     this.currentMedia = {
       urls: mediaUrls,   // Array of media URLs
-      types: mediaTypes, // Array of media types (either 'image' or 'video')
+      types: types,      // Array of media types (either 'image' or 'video')
     };
-    },
+  });
+},
    handleOutsideClick(event) {
     // Check if the click happened outside the media container
     if (!this.$refs.mediaContainer.contains(event.target)) {

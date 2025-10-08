@@ -1,252 +1,140 @@
 <template>
-  <div class="app-container">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <h2>Barangay Mahay</h2>
-      <nav>
-        <ul>
-          <li><button @click="selectPage('dashboard')">📋 Dashboard</button></li>
-          <li><button @click="selectPage('verified')">✅ Verified Reports</button></li>
-          <li><button @click="selectPage('assign')">👮 Assigning Tanod</button></li>
-          <li><button @click="selectPage('search')">🔍 Search Record</button></li>
-          <li><button @click="selectPage('tanodregistration')">👮 Tanod Registration</button></li>
-        </ul>
-      </nav>
-    </aside>
+  <div class="container-fluid bg-dark text-light min-vh-100 d-flex justify-content-center align-items-center">
+    <!-- Main Login Container with smaller size -->
+    <div class="container mt-5" style="max-width: 500px;">
+      <div class="card bg-transparent text-light p-4 shadow rounded">
+        <h2 class="text-center mb-4">Login</h2>
 
-    <!-- Main Content -->
-    <main class="main-content">
-
-      <section v-if="activePage === 'search'" class="card-section">
-        <h2>🔍 Search Crime Record</h2>
-        <div class="form-row">
-          <input v-model="searchId" placeholder="Enter Crime ID" type="text" />
-          <button @click="fetchCrime">Find</button>
-          <button class="clear-btn" @click="clearResults">Clear</button>
+        <div class="form-group mb-3">
+          <label for="identity" class="form-label">Select Your Location: </label>
+          <select v-model="userIdentity" class="form-select" id="identity">
+            <option value="" disabled selected>Select your location</option>
+            <option value="org1-admin">Brgy. Mahay</option>
+            <option value="org2-admin">Brgy. Buenavista</option>
+          </select>
         </div>
-        <pre class="result-box" v-if="result">{{ result }}</pre>
-      </section>
 
-      <section v-if="activePage === 'verified'" class="card-section">
-        <h3>Verified/UnVerified Reports</h3>
-      </section>
+        <div v-if="userIdentity" class="form-group mb-3 rounded">
+          <p class="text-center p-2"><span class="text-light"><i class="bi bi-geo"></i>You Selected: {{ userIdentity }}</span></p>
+        </div>
 
-      <component :is="currentView" v-if="currentView" />
-    </main>
+        <div v-else>
+          <p class="text-center">Please select your location from the dropdown.</p>
+        </div>
+
+        <div class="form">
+          <!-- Username Field with Icon -->
+          <div class="mb-3 position-relative">
+            <label for="username" class="form-label">Username</label>
+            <div class="input-group">
+              <span class="input-group-text">
+                <i class="bi bi-person-fill"></i> <!-- Bootstrap Icon for Username -->
+              </span>
+              <input v-model="username" id="username" placeholder="Enter your username" maxlength="20" class="form-control" />
+            </div>
+          </div>
+
+          <!-- Password Field with Show/Hide Toggle Icon -->
+          <div class="mb-3 position-relative">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group">
+              <span class="input-group-text">
+                <i class="bi bi-lock-fill"></i> <!-- Bootstrap Icon for Password -->
+              </span>
+              <input
+                v-model="password"
+                :type="passwordVisible ? 'text' : 'password'"
+                id="password"
+                placeholder="Enter your password"
+                class="form-control"
+              />
+              <span class="input-group-text" @click="togglePasswordVisibility" style="cursor: pointer;">
+                <i :class="passwordVisible ? 'bi bi-eye-slash' : 'bi bi-eye'"></i> <!-- Toggle Eye Icon -->
+              </span>
+            </div>
+          </div>
+
+          <!-- Login Button -->
+          <button @click="login" class="btn btn-primary w-100 mb-3">Login</button>
+
+          <!-- Error or Success Message -->
+          <p :class="statusColor" class="message text-center" v-if="connectionStatus">{{ connectionStatus }}</p>
+        </div>
+        
+      </div>
+    </div>
   </div>
 </template>
 
-<script scoped>
-import DashboardaView from '@/components/barangay/DashboardaView.vue';
-import Assigning from '@/components/barangay/AssigningTanod.vue';
-import TanodRegistration from '@/components/barangay/TanodRegistration.vue'
-import UnVerified_Verified from '@/components/barangay/UnVerified_Verified.vue';
+<script>
 export default {
-  components: {
-    DashboardaView,
-    Assigning,
-    TanodRegistration,
-    UnVerified_Verified
-  },
   data() {
     return {
-      searchId: '',
-      result: '',
-      activePage: 'dashboard',
+      userIdentity: "", // To store the selected identity
+      username: '',
+      password: '',
+      passwordVisible: false, // Flag to control password visibility
+      connectionStatus: '',
+      statusColor: 'text-danger' // Default to red for errors
     };
   },
-  computed: {
-    currentView() {
-      switch (this.activePage) {
-        case 'assign':
-          return 'Assigning';
-        case 'verified':
-          return 'UnVerified_Verified';
-        case 'tanodregistration':
-          return 'TanodRegistration';
-        case 'dashboard':
-          return 'DashboardaView';
-        default:
-          return null;
-      }
-    },
-  },
   methods: {
-    selectPage(page) {
-      this.activePage = page;
-      this.clearResults();
+    // Function to sanitize input (remove unwanted characters, and malicious script tags)
+    sanitizeInput(input) {
+      // Remove any script tags and special characters
+      return input.replace(/<[^>]+>/g, '').replace(/[^a-zA-Z0-9_ ]/g, '').trim();
     },
-    async fetchCrime() {
-      if (!this.searchId || isNaN(this.searchId)) {
-        alert("Please enter a valid Crime ID");
-        return;
-      }
+
+    async login() {
+      // Clear previous connection status message
+      this.connectionStatus = '';
+
+      // Sanitize inputs before sending them to the server
+      const sanitizedUsername = this.sanitizeInput(this.username);
+      const sanitizedPassword = this.sanitizeInput(this.password);
+
       try {
-        this.result = '';
-        const res = await fetch(`http://localhost:3000/crime/${this.searchId}`);
-        if (!res.ok) {
-          const result = await res.json();
-          alert(`Error fetching crime record: ${result.error}`);
-          return;
-        }
-        const data = await res.json();
-        const crimeData = data.data.split(",");
-        this.result = `
-        Crime ID: ${crimeData[0]}
-        Description: ${crimeData[1]}
-        Date: ${crimeData[2]}
-        Status: ${crimeData[3]}
-        Message: ${data.message}
-        `;
+        // Send sanitized inputs to the server
+        const res = await fetch('http://localhost:3000/login-barangay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: sanitizedUsername, password: sanitizedPassword, userIdentity: this.userIdentity }),
+        });
+
+         const data = await res.json();
+
+        if (data.message === 'Login successful') {
+        this.message = '';
+        // Redirect to ReportsList with sanitized username and userIdentity as query parameters
+        this.$router.push({
+          name: 'reports-list',
+          query: { userIdentity: this.userIdentity }
+        });
+      } else {
+        this.message = data.error || 'Login failed';
+      }
+
       } catch (error) {
-        console.error("Error:", error);
-        alert("An error occurred while fetching the crime record.");
+        this.connectionStatus = `❌ Error: ${error.message}`;
+        this.statusColor = 'text-danger'; // Red color for error
       }
     },
-    clearResults() {
-      this.result = '';
-      this.searchId = '';
-    },
-  },
+
+    togglePasswordVisibility() {
+      // Toggle the visibility of the password
+      this.passwordVisible = !this.passwordVisible;
+    }
+  }
 };
 </script>
 
 <style scoped>
-.app-container {
-  display: flex;
-  flex-wrap: wrap;
-  min-height: 100vh;
-  font-family: 'Segoe UI', sans-serif;
-  background-color: #f9fafb;
+/* Optional: Styling to adjust the look of the message status */
+.text-success {
+  color: green;
 }
 
-/* Sidebar styles */
-.sidebar {
-  width: 240px;
-  background-color: #212529;
-  color: white;
-  padding: 20px;
-  flex-shrink: 0;
-}
-
-.sidebar h2 {
-  color: #ffc107;
-  margin-bottom: 20px;
-  font-size: 20px;
-}
-
-.sidebar ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.sidebar button {
-  width: 100%;
-  background-color: #343a40;
-  color: white;
-  border: 1px solid #495057;
-  padding: 10px;
-  margin-bottom: 10px;
-  text-align: left;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.sidebar button:hover {
-  background-color: #495057;
-}
-
-/* Main content styles */
-.main-content {
-  flex-grow: 1;
-  padding: 30px;
-  min-width: 0;
-  flex-basis: calc(100% - 240px);
-}
-
-.card-section {
-  background: white;
-  border: 1px solid #dee2e6;
-  padding: 20px;
-  border-radius: 8px;
-  margin-top: 20px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-}
-
-/* Form layout */
-.form-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 10px 0;
-}
-
-.form-row input {
-  flex: 1 1 200px;
-  padding: 8px 12px;
-  border: 1px solid #ced4da;
-  border-radius: 4px;
-}
-
-.form-row button {
-  padding: 8px 16px;
-  border: none;
-  background-color: #007bff;
-  color: white;
-  border-radius: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.clear-btn {
-  background-color: #6c757d;
-}
-
-.result-box {
-  background: #f1f3f5;
-  padding: 12px;
-  border-radius: 4px;
-  white-space: pre-wrap;
-  font-family: monospace;
-  margin-top: 10px;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .sidebar {
-    width: 100%;
-    padding: 15px;
-    order: 1;
-  }
-
-  .main-content {
-    flex-basis: 100%;
-    padding: 20px;
-    order: 2;
-  }
-
-  .sidebar button {
-    font-size: 14px;
-    padding: 8px;
-  }
-
-  .form-row {
-    flex-direction: column;
-  }
-
-  .form-row input,
-  .form-row button {
-    width: 100%;
-  }
-
-  .card-section {
-    padding: 15px;
-  }
-
-  .main-content h1 {
-    font-size: 22px;
-    margin-bottom: 10px;
-  }
+.text-danger {
+  color: red;
 }
 </style>

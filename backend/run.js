@@ -101,7 +101,6 @@ async function pinFileToPinata(fileCID, buffer) {
 }
 
 export { uploadFiles };
-
 // Example of how to use these functions
 
 // 1. Upload files and get their CIDs

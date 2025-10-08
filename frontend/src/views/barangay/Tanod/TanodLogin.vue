@@ -1,118 +1,140 @@
-<template>
-  <!-- Logo Section Outside the Dashboard -->
-  <div class="logo-container d-flex justify-content-center mb-4">
-    <img src="@/assets/logo.png" alt="logo" class="logo mx-2" />
-    <img src="@/assets/buenavista.png" alt="logo" class="logo mx-2" />
-    <img src="@/assets/mahay.png" alt="logo" class="logo mx-2" />
-  </div>
+  <template>
+    <!-- Top Header -->
+    <header class="bg-dark text-light py-3">
+      <div class="container d-flex justify-content-between align-items-center">
+        <h1 class="text-primary fw-bold mb-0">
+          <i class="bi bi-shield-plus me-3"></i>BlockWatch
+        </h1>
+      </div>
+    </header>
 
-  <!-- Main Login Container -->
-  <div class="container">
-    <h2 class="text-center mb-4">👮 Tanod Login</h2>
+    <!-- Main Content Container -->
+    <div class="container-fluid bg-dark text-light mt-4 d-flex justify-content-center align-items-center">
+      <!-- Main Login Container with smaller size -->
+      <div class="container mt-5" style="max-width: 500px;">
+        <div class="card bg-transparent text-light p-4 shadow rounded">
+          <h2 class="text-center mb-4">👮 Tanod Login</h2>
 
-    <div class="form">
-      <input v-model="username" placeholder="Username" class="form-control mb-3" />
-      <input v-model="password" placeholder="Password" type="password" class="form-control mb-3" />
+          <div class="form-group mb-3">
+            <label for="identity" class="form-label">Select Your Location: </label>
+            <select v-model="userIdentity" class="form-select text-white bg-dark" id="identity">
+              <option value="" disabled selected>Select your location</option>
+              <option value="Mahay">Brgy. Mahay</option>
+              <option value="Buenavista">Brgy. Buenavista</option>
+            </select>
+          </div>
 
-      <button @click="login" class="btn btn-primary btn-block mb-3">Login</button>
+          <div v-if="userIdentity" class="form-group bg-outline-light rounded p-2">
+            <p class="text-center"><span class="text-light">You Selected: {{ userIdentity }}</span></p>
+          </div>
 
-      <p class="message text-danger" v-if="message">{{ message }}</p>
+          <div v-else>
+            <p class="text-center">Please select your location from the dropdown.</p>
+          </div>
+
+          <div class="form">
+            <!-- Username Field with Icon -->
+            <div class="mb-3 position-relative">
+              <label for="username" class="form-label">Username</label>
+              <div class="input-group">
+                <span class="input-group-text">
+                  <i class="bi bi-person-fill"></i> <!-- Bootstrap Icon for Username -->
+                </span>
+                <input v-model="username" id="username" placeholder="Enter your username" maxlength="20"  class="form-control" />
+              </div>
+            </div>
+
+            <!-- Password Field with Show/Hide Toggle Icon -->
+            <div class="mb-3 position-relative">
+              <label for="password" class="form-label">Password</label>
+              <div class="input-group">
+                <span class="input-group-text">
+                  <i class="bi bi-lock-fill"></i> <!-- Bootstrap Icon for Password -->
+                </span>
+                <input
+                  v-model="password"
+                  :type="passwordVisible ? 'text' : 'password'"
+                  id="password"
+                  placeholder="Enter your password"
+                  class="form-control"
+                />
+                <span class="input-group-text" @click="togglePasswordVisibility" style="cursor: pointer;">
+                  <i :class="passwordVisible ? 'bi bi-eye-slash' : 'bi bi-eye'"></i> <!-- Toggle Eye Icon -->
+                </span>
+              </div>
+            </div>
+
+            <!-- Login Button -->
+            <button @click="login" class="btn btn-primary w-100 mb-3">Login</button>
+
+            <!-- Error Message -->
+            <p class="message text-danger" v-if="message">{{ message }}</p>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-</template>
+  </template>
+
+<style scoped>
+.bi {
+  background-color: transparent;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+</style>
 
 <script>
 export default {
   data() {
     return {
+      userIdentity: "", // To store the selected identity
       username: '',
       password: '',
+      passwordVisible: false, // Flag to control password visibility
       message: ''
     };
   },
   methods: {
+    // Function to sanitize input (remove unwanted characters, and malicious script tags)
+    sanitizeInput(input) {
+      // Remove any script tags and special characters
+      return input.replace(/<[^>]+>/g, '').replace(/[^a-zA-Z0-9_ ]/g, '').trim();
+    },
+
     async login() {
-      if (!this.username || !this.password) {
-        this.message = 'Please enter username and password';
-        return;
-      }
+      // Sanitize inputs before sending them to the server
+      const sanitizedUsername = this.sanitizeInput(this.username);
+      const sanitizedPassword = this.sanitizeInput(this.password);
+
+      // Send sanitized inputs to the server
       const res = await fetch('http://localhost:3000/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: this.username, password: this.password }),
+        body: JSON.stringify({ username: sanitizedUsername, password: sanitizedPassword, userIdentity: this.userIdentity }),
       });
+
       const data = await res.json();
+
       if (data.message === 'Login successful') {
         this.message = '';
-        // Redirect to TanodInterface with username as a query parameter
-        this.$router.push({ name: 'tanod-interface', query: { user: this.username } });
+        // Redirect to TanodInterface with sanitized username and userIdentity as query parameters
+        this.$router.push({
+          name: 'tanod-dashboard',
+          query: { user: sanitizedUsername, userIdentity: this.userIdentity }
+        });
       } else {
         this.message = data.error || 'Login failed';
       }
+    },
+
+    togglePasswordVisibility() {
+      // Toggle the visibility of the password
+      this.passwordVisible = !this.passwordVisible;
     }
   }
 };
 </script>
 
-<style scoped>
-/* Logos Container Outside of the Main Login Container */
-.logo-container {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 30px; /* Adjust space between logos and the form */
-}
-
-.logo {
-  width: 100px;
-  height: auto;
-}
-
-.container {
-  max-width: 320px;
-  margin: 100px auto;
-  padding: 30px 20px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  text-align: center;
-  font-family: Arial, sans-serif;
-  background-color: #fafafa;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-h2 {
-  margin-bottom: 20px;
-}
-
-input {
-  width: 100%;
-  padding: 10px 8px;
-  margin: 8px 0;
-  box-sizing: border-box;
-  border: 1px solid #bbb;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-button {
-  width: 100%;
-  padding: 10px 0;
-  margin-top: 15px;
-  border: none;
-  border-radius: 4px;
-  background-color: #007bff;
-  color: white;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-button:hover {
-  background-color: #0056b3;
-}
-
-.message {
-  color: red;
-  margin-top: 12px;
-  min-height: 18px;
-}
-</style>

@@ -12,7 +12,7 @@
   <div class="container-fluid bg-dark text-white mt-4 d-flex justify-content-center align-items-center">
     <div class="container bg-transparent text-white p-4 rounded shadow-lg mb-5" style="max-width: 400px;">
       <!-- Welcome Message -->
-      <h3 class="text-center mb-4">Welcome Barangay Captain</h3>
+      <h3 class="text-center mb-4"> Barangay Login </h3>
 
       <div class="form">
         <!-- Username Field with Icon -->
@@ -76,7 +76,7 @@
         <button @click="login" :disabled="!username || !password || !userIdentity" class="btn btn-primary w-100">Login</button>
 
         <!-- Status Message -->
-        <p v-if="connectionStatus" :style="{ color: statusColor }" class="text-center mt-3">{{ connectionStatus }}</p>
+        <p v-if="connectionStatus" :style="{ color: statusColor }" class="text-center mt-3 text-white">{{ connectionStatus }}</p>
       </div>
     </div>
   </div>
@@ -146,7 +146,8 @@ export default {
           this.statusColor = "red";
         }
       } catch (error) {
-        this.connectionStatus = `❌ Error: ${error.message}`;
+        console.error(error);
+        this.connectionStatus = `❌ unverified user`;
         this.statusColor = "red";
       }
     },

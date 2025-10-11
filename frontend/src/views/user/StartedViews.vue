@@ -150,7 +150,8 @@ export default {
           throw new Error(errorData.message);
         }
       } catch (error) {
-        this.connectionStatus = `❌ Error: ${error.message}`;
+        console.error(error);
+        this.connectionStatus = `❌ unverified user`;
         this.statusColor = "red";
       }
     },

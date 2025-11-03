@@ -18,9 +18,9 @@
         <div class="tab-pane fade show active" id="nav-assign" role="tabpanel" aria-labelledby="nav-assign-tab">
           <div class="row row-cols-1 row-cols-md-2">
             <div v-for="(report, index) in assignedReports" :key="index" class="col-md-6 col-lg-6">
-              <div class="card bg-transparent border border-light text-light shadow p-3 mb-5 rounded-3">
+              <div class="card bg-transparent border border-info text-light shadow p-3 mb-5 rounded-3">
                 <div class="card-header">
-                  Feature
+                  <h4 class="text-info">CrimeId: {{ report.crimeId }}</h4>
                 </div>
                 <div class="card-body">
                   <h5 class="card-title"><label>Anonymized Name: </label>{{ report.anonyname }}</h5>
@@ -48,15 +48,15 @@
         <div class="tab-pane fade" id="nav-unassign" role="tabpanel" aria-labelledby="nav-unassign-tab">
           <div class="row row-cols-1 row-cols-md-2">
             <div v-for="(report, index) in unassignedReports" :key="index" class="col-md-6 col-lg-6">
-              <div class="card bg-transparent border border-light text-light shadow p-3 mb-5 rounded-3">
+              <div class="card bg-transparent border border-info text-light shadow p-3 mb-5 rounded-3">
                 <div class="card-header">
-                  Feature
+                  <h4 class="text-info">CrimeId: {{ report.crimeId }}</h4>
                 </div>
                 <div class="card-body">
                   <h5 class="card-title"><label>Anonymized Name: </label> <strong> {{ report.anonyname }}</strong></h5>
                   <p class="card-text">
                     <label>Description: </label>
-                    <span class="p-4 d-block" style="max-height: 75px; overflow-y: scroll;">
+                    <span class="p-4 d-block shadow" style="max-height: 75px; overflow-y: scroll;">
                       {{ report.description }}
                     </span>
                   </p>
@@ -69,7 +69,7 @@
                     <select
                       v-model="selectedTanod[report.crimeId]"
                       @change="assignedTanod(report, selectedTanod[report.crimeId])"
-                      class="form-select form-select-sm ms-2"
+                      class="form-select form-select-sm ms-2 text-white bg-dark"
                       id="tanod-select"
                     >
                       <option value="">Select tanod</option>
@@ -266,7 +266,7 @@ export default {
           status: report.status,
           category: report.category,
           assignedTo: tanodData.name,
-          assignedAt: new Date().toISOString(),
+          assignedAt: new Date().toISOString().slice(0, 19).replace("T", " "),
           mediaLink: report.mediaLink,
           userIdentity: this.userIdentity,
         };

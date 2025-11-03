@@ -1,42 +1,30 @@
 <template>
-  <div class="container mx-auto p-4 bg-dark text-white rounded shadow">
+  <div class="container mx-auto p-4 bg-transparent text-white rounded shadow">
     <h1 class="text-2xl text-primary font-bold"><i class="bi bi-shield-plus me-3"></i>BlockWatch</h1>
      <!-- Navbar Section -->
-    <div class="d-flex justify-content-center align-items-center mb-4">
-
+   <div class="d-flex justify-content-center align-items-center mb-4">
       <div class="d-flex align-items-center">
-        <!-- Search Input -->
-        <input
-          class="form-control me-3"
-          type="search"
-          v-model="searchTerm"
-          placeholder="Search by Crime ID"
-          @input="filterAssignments"
-        />
-        <!-- Avatar Dropdown for Logout -->
+        <!-- Avatar for Logout -->
         <div class="dropdown">
           <img
-            src="@/assets/logo.png"
+            src="@/assets/brgy.png"
             alt="Avatar"
-            class="rounded-circle border border-2 border-light"
+            class="rounded-circle border border-2 border-primary p-2"
             width="50"
             height="50"
-            id="avatarDropdown"
-            data-bs-toggle="dropdown"
+            id="avatarImage"
+            @click="toggleMenu"
             aria-expanded="false"
           />
-          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="avatarDropdown">
-            <li>
-              <button class="dropdown-item bg-light" @click="logout">
-                <i class="bi bi-box-arrow-right me-2"></i> Logout
-              </button>
-            </li>
-            <li>
-              <button class="dropdown-item bg-light">
-                <i class="bi bi-person-circle me-2"></i> Profile
-              </button>
-            </li>
-          </ul>
+          <!-- Side Menu for Logout and Profile -->
+          <div v-show="menuVisible" class="dropdown-menu bg-transparent" id="sideMenu" aria-labelledby="avatarImage">
+             <button class="dropdown-item text-white bg-transparent" @click="profile">
+              <i class="bi bi-person-circle me-2 text-info" @click="profile"></i> Profile
+            </button>
+            <button class="dropdown-item text-white bg-transparent" @click="logout">
+              <i class="bi bi-box-arrow-right me-2 text-info"></i> Logout
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -58,7 +46,20 @@
     </div>
   </div>
 </template>
+<style scoped>
+/* Optional styling for dropdown menu to make it appear on the side */
+#sideMenu {
+  display: flex; /* Hidden initially */
+  position: absolute;
+  top: 5px; /* Adjust based on your avatar's position */
+  left: 70px; /* Adjust to the side of the avatar */
+  z-index: 1000; /* Ensure the menu is above other elements */
+}
 
+.bi {
+  background-color: transparent;
+}
+</style>
 <script>
 import VerifiedAssigned from '@/views/barangay/Tanod/VerifiedAssigned.vue'
 import UnverifiedAssigned from '@/views/barangay/Tanod/UnverifiedAssigned.vue';
@@ -68,12 +69,13 @@ export default {
   name: "TanodDashboard",
   components: {
     VerifiedAssigned,
-    UnverifiedAssigned
+    UnverifiedAssigned,
   },
   data() {
     return {
       userIdentity: '',
       username: '',
+      menuVisible: false,
     };
   },
   async created() {
@@ -86,6 +88,15 @@ export default {
     }
   },
   methods: {
+  toggleMenu() {
+    this.menuVisible = !this.menuVisible;
+    const sideMenu = document.getElementById('sideMenu');
+    if (this.menuVisible) {
+      sideMenu.style.display = 'flex';  // Show the menu
+    } else {
+      sideMenu.style.display = 'none';   // Hide the menu
+    }
+  },
      async fetchUserIdentity() {
       try {
         const response = await axios.get('http://localhost:3000/get-identity-session', { withCredentials: true });

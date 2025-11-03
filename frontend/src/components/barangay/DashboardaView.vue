@@ -22,7 +22,7 @@
           <div class="col-12 mb-3">
             <div class="card bg-transparent rounded-3 shadow p-3 mb-3">
               <div class="card-body">
-                <h4 class="card-title text-light">Today's Report Total</h4>
+                <h4 class="card-title text-light">Total Reports</h4>
                 <p class="card-text text-info bold fs-2 fw-bold">{{ computedTotalReports }}</p>
               </div>
             </div>
@@ -37,13 +37,15 @@
             </div>
           </div>
         </div>
+
       </div>
+
     </div>
     <div class="border border-light mb-3"></div>
     <!-- Section 2: Crime Statistics Summary -->
     <div class="row mb-5 d-flex justify-content-between">
       <div class="col-12">
-        <h3>Crime Statistics</h3>
+        <h3>Overall Statistics</h3>
         <div class="row">
           <div class="col-md-3">
             <div class="card text-secondary bg-transparent shadow border border-success mb-3">
@@ -59,7 +61,7 @@
               <div class="card-body">
                 <h4 class="card-title fs-5">Total Unverified Reports</h4>
                 <p class="card-text text-light fs-3 fw-bold">{{ totalunverifiedReports }}</p>
-                <progress :value="totalunverifiedReports" class="bg-danger"></progress>
+                <progress :value="totalunverifiedReports" class="text-danger"></progress>
               </div>
             </div>
           </div>
@@ -87,10 +89,21 @@
       </div>
     </div>
     <div class="border border-light mb-3"></div>
-    <!-- Section 3: High Crime Reports Table -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <h3>High Crime Reports</h3>
+       <!-- Section 3: High Crime Reports Table -->
+      <div class="row mb-4">
+            <div class="col-12">
+              <div class="col-12 d-flex justify-content-between">
+          <!-- High Crime Reports Title with text-start alignment -->
+          <div class="text-start">
+            <h3>High Crime Reports</h3>
+          </div>
+
+          <!-- Calendar with text-end alignment -->
+          <div class="text-end border border-light rounded-3 p-2">
+            <label for="date">Select Date:</label>
+            <input class="text-white bg-dark" type="date" v-model="selectedDatehigh" id="date" />
+          </div>
+        </div>
         <!-- Check if there are any high crime reports -->
         <template v-if="highCrimeReportsList.length > 0">
           <table class="table table-bordered table-dark">
@@ -101,6 +114,8 @@
                 <th>Anonymized Name</th>
                 <th>Category</th>
                 <th>Date</th>
+                <th>Status</th>
+                <th>Media</th>
               </tr>
             </thead>
             <tbody>
@@ -162,7 +177,17 @@
     <!-- Section 4: Low Crime Reports Table -->
     <div class="row mb-4">
       <div class="col-12">
-        <h3>Low Crime Reports</h3>
+          <div class="col-12 d-flex justify-content-between">
+          <div class="text-start">
+            <h3>Low Crime Reports</h3>
+          </div>
+
+          <!-- Calendar with text-end alignment -->
+          <div class="text-end border border-light rounded-3 p-2">
+            <label for="date">Select Date:</label>
+            <input class="text-white bg-dark" type="date" v-model="selectedDatelow" id="date" />
+          </div>
+          </div>
         <!-- Check if there are any low crime reports -->
         <template v-if="lowCrimeReportsList.length > 0">
           <table class="table table-bordered table-dark">
@@ -173,6 +198,8 @@
                 <th>Anonymized Name</th>
                 <th>Category</th>
                 <th>Date</th>
+                <th>Status</th>
+                <th>Media</th>
               </tr>
             </thead>
             <tbody>
@@ -292,6 +319,8 @@ export default {
       reportsPercentage: 0, // Placeholder for percentage of total reports
       userIdentity: '', // Placeholder for user identity
       currentMedia: null, // The current media to display
+      selectedDatelow: '', //for low crimes
+      selectedDatehigh: '', //for high crimes
     };
   },
   computed: {
@@ -311,10 +340,35 @@ export default {
       return this.crimeReports.filter((report) => report.category === "Low").length;
     },
     highCrimeReportsList() {
-      return this.crimeReports.filter((report) => report.category === "High");
+
+      if (!this.selectedDatehigh) {
+        return this.crimeReports.filter((report) => report.category === 'High');
+      }
+
+      // If a date is selected, filter by date as well
+      return this.crimeReports.filter((report) => {
+        const reportDate = report.date.split(' ')[0];
+        return (
+          report.category === 'High' &&
+          reportDate === this.selectedDatehigh
+        );
+      });
     },
     lowCrimeReportsList() {
-      return this.crimeReports.filter((report) => report.category === "Low");
+
+      if (!this.selectedDatelow) {
+        return this.crimeReports.filter((report) => report.category === 'Low');
+      }
+
+      // If a date is selected, filter by date as well
+       // If a date is selected, filter by date as well
+      return this.crimeReports.filter((report) => {
+        const reportDate = report.date.split(' ')[0];
+        return (
+          report.category === 'Low' &&
+          reportDate === this.selectedDatelow
+        );
+      });
     },
     chartData() {
       return {
@@ -358,7 +412,7 @@ export default {
     this.fetchUserIdentity();
   },
   methods: {
- viewMedia(mediaLink) {
+  viewMedia(mediaLink) {
   // Split the mediaLink string by commas to get multiple URLs
   const mediaUrls = mediaLink.split(',');  // Creates an array of URLs
   console.log("Media URLs:", mediaUrls); // Log the array of media URLs
@@ -449,7 +503,6 @@ export default {
         });
 
         this.crimeReports = response.data;
-
         // Calculate today's reports and percentages
         this.totalReports = this.crimeReports.length;
         this.totalReportsToday = this.crimeReports.filter(report => report.category === 'High').length;

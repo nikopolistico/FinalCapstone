@@ -27,6 +27,7 @@
     "fs": "^0.0.1-security",
     "helia": "^5.5.1",
     "helmet": "^8.1.0",
+    "is-gibberish": "^0.1.0",
     "langdetect": "^0.2.1",
     "multer": "^2.0.2",
     "mysql2": "^3.14.3",

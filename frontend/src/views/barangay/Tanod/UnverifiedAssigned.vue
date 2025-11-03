@@ -3,7 +3,7 @@
 
     <!-- Crime Reports Card Section -->
     <div class="container bg-transparent text-light card shadow-lg">
-      <div class="card-body">
+      <div class="card-body position-relative">
         <!-- Responsive Cards for Assignments -->
         <div v-if="unverifiedReports.length" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
           <div
@@ -12,29 +12,28 @@
             class="col"
             style="cursor: pointer;"
           >
-            <div class="card p-3 bg-transparent border border-1 text-light h-100">
-              <div class="card-body">
-                <h5 class="card-title">Crime ID: {{ a.assignedCrimeId }}</h5>
-                <p class="card-text">Reported By: {{ a.anonyname }}</p>
-                <p class="card-text">
-                    <label>Description: </label>
-                    <span class="p-4 d-block" style="max-height: 75px; overflow-y: scroll;">
-                      {{ a.description }}
-                    </span>
-                </p>
-                <p class="card-text">Assigned At: {{ a.assignedAt }}</p>
-                <button @click="viewMedia(a.mediaLink)" class="btn btn-info">View Media</button>
-                <p class="card-text">
+            <div class="card p-3 bg-transparent border border-info text-light h-100">
+              <div class="card-body rounded p-2 shadow">
+                <p class="card-text text-end position-absolute top-0 end-0 m-2">
                   <span
                     :class="{
                       'badge bg-success': a.status === 'verified',
-                      'badge bg-warning': a.status === 'unverified',
-                      'badge bg-info': a.status === 'in-progress',
+                      'badge bg-danger': a.status === 'unverified',
                     }"
                   >
                     {{ a.status }}
                   </span>
                 </p>
+                <h5 class="card-title text-info">Crime ID: {{ a.assignedCrimeId }}</h5>
+                <p class="card-text">Reported By: {{ a.anonyname }}</p>
+                <p class="card-text">
+                    <label>Description: </label>
+                    <span class="p-4 d-block shadow" style="max-height: 75px; overflow-y: scroll;">
+                      {{ a.description }}
+                    </span>
+                </p>
+                <p class="card-text">Assigned At: {{ a.assignedAt }}</p>
+                <button @click="viewMedia(a.mediaLink)" class="btn btn-outline-info">View Media</button>
                 <button
                   class="btn btn-outline-info text-light fw-light"
                   :disabled="a.status === 'verified'"
@@ -54,11 +53,11 @@
 
         <!-- Media Modal -->
         <div v-if="currentMedia" class="media-modal" @click="handleOutsideClick($event)">
-          <div class="modal-dialog modal-dialog-centered" role="document" @click.stop>
+          <div class="modal-dialog modal-dialog-centered position-absolute top-0 start-50 m-3" role="document" @click.stop>
             <div class="modal-content bg-dark text-white p-4" ref="mediaContainer">
               <div class="modal-header">
                 <h5 class="modal-title">View Media</h5>
-                <button type="button" class="btn-close text-white" @click="closeMedia"></button>
+                <button type="button" class="btn-close btn-close-white mb-2" @click="closeMedia"></button>
               </div>
               <div class="modal-body">
                 <div class="row">
@@ -78,9 +77,6 @@
                     </div>
                   </div>
                 </div>
-              </div>
-              <div class="modal-footer">
-                <button type="button" class="btn btn-danger" @click="closeMedia">Close</button>
               </div>
             </div>
           </div>

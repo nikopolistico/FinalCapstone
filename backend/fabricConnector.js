@@ -57,9 +57,9 @@ async function connectToFabric(userIdentity) {
     if (userIdentity === "Mahay") {
       ccp = JSON.parse(fs.readFileSync(ccpPathOrg1, "utf8"));
       orgMSP = "Org1MSP"; // Set the organization for Mahay
-    } else if (userIdentity === "Buenavista") {
+    } else if (userIdentity === "Sangay") {
       ccp = JSON.parse(fs.readFileSync(ccpPathOrg2, "utf8"));
-      orgMSP = "Org2MSP"; // Set the organization for Beunavista
+      orgMSP = "Org2MSP"; // Set the organization for Sangay
     } else if (userIdentity === "org1-admin") {
       ccp = JSON.parse(fs.readFileSync(ccpPathOrg1, "utf8"));
       orgMSP = "Org1MSP"; // Default to Org1 for 'org1-admin'

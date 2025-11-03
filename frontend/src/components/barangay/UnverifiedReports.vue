@@ -30,6 +30,12 @@
         <div class="card bg-transparent border-light shadow rounded-3 p-3 mb-5 text-light rounded">
           <div class="card-body">
             <h4 class="card-title text-center">Unverified Crime Incident Reports</h4>
+            <div class="mb-2">
+             <div class="text-end">
+              <label for="date">Select Date:</label>
+              <input class="btn btn-outline-info" type="date" v-model="selectedDate" id="date" />
+            </div>
+            </div>
             <div class="border border-light mb-3"></div>
             <!-- Check if there are any verified reports -->
             <div v-if="unverifiedReports.length > 0">
@@ -37,8 +43,8 @@
                 <!-- Loop through reports and display each as a card -->
                 <div v-for="(report, index) in unverifiedReports" :key="index" class="col-md-6 mb-4">
                   <div class="report-card card bg-dark text-light">
-                    <div class="card-body border border-light rounded p-3">
-                      <h5 class="incident-title">Incident Report #: {{ report.crimeId }}</h5>
+                    <div class="card-body border border-info shadow rounded p-3">
+                      <h5 class="incident-title text-info">Incident Report #: {{ report.crimeId }}</h5>
                       <div class="incident-details">
                       <p class="card-text">
                         <label>Description: </label>
@@ -46,7 +52,8 @@
                             {{ report.description }}
                           </span>
                         </p>
-                        <p><strong>Status:</strong> <span>{{ report.status }}</span></p>
+                        <p><strong>Status:</strong> <span class="text-danger">{{ report.status }}</span></p>
+                        <p><strong>Category:</strong> <span>{{ report.category }}</span></p>
                         <p><strong>Date Reported:</strong> {{ report.date }}</p>
                       </div>
                     </div>
@@ -80,12 +87,24 @@ export default {
     return {
       reports: [], // Array to hold reports data
       userIdentity: "", // Placeholder for user identity
+      selectedDate: "", // Date selected for filtering
     };
   },
   computed: {
     // Filter Unverified reports
     unverifiedReports() {
-      return this.reports.filter((report) => report.status === "unverified");
+       if (!this.selectedDate) {
+        return this.reports.filter((report) => report.status === 'unverified');
+      }
+
+      // Extract date part from report.date (ignore time) and compare with selected date
+      return this.reports.filter((report) => {
+        const reportDate = report.date.split(' ')[0]; // Extract the date part (YYYY-MM-DD)
+        return (
+          report.status === 'unverified' &&
+          reportDate === this.selectedDate
+        );
+      });
     },
   },
   methods: {

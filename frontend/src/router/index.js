@@ -11,10 +11,23 @@ import TanodRegistration from '@/components/barangay/TanodRegistration.vue'
 import UnverifiedReports from '@/components/barangay/UnverifiedReports.vue'
 import Markyourlocation from '@/views/barangay/Tanod/MarkYourLocation.vue'
 import TanodDashboard from '@/views/barangay/Tanod/TanodDashboard.vue'
+import TestingView from '@/views/TestView.vue'
+import HistoryVue from '@/components/barangay/HistoryVue.vue'
+
+//About Us
+import AboutView from '@/components/AboutUs/AboutView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    //Personal info
+    {path: '/about-us', name: 'about-us', component: AboutView },
+
+    //testing views
+    { path: '/testing', name: 'testing', component: TestingView },
+    { path: '/history', name: 'history', component: HistoryVue },
+
+
     //user views
     { path: '/', name: 'started', component: StartedViews },
     { path: '/proto-reporting', name: 'proto-reporting', component: CitenzenProt },

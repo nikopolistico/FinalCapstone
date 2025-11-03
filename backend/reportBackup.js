@@ -1,31 +1,37 @@
-// Define __dirname in ES Modules
-const __dirname = path.dirname(new URL(import.meta.url).pathname);
+import isGibberish from "is-gibberish";
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = file.mimetype.startsWith("image/")
-      ? "./uploads/images"
-      : "./uploads/videos";
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const fileName = Date.now() + path.extname(file.originalname);
-    cb(null, fileName);
-  },
-});
+// Function to filter the report based on whether it's gibberish or meaningful
+function filterReport(report) {
+  // Check if the report is gibberish using the 'is-gibberish' package
+  if (isGibberish(report)) {
+    return "This report is invalid due to lack of meaningful content.";
+  }
 
-const uploads = multer({ storage: storage });
+  // Further validation to check if the report is too short to be considered meaningful
+  if (report.trim().length < 10) {
+    return "This report is too short to be meaningful.";
+  }
 
-// Store uploaded files' paths for later deletion
-let uploadedFiles = {};
+  // If the report passes the gibberish check and is sufficiently long, return it as valid
+  return report;
+}
+
+// Example usage
+const report1 = "I get an kaon didto tapos giluba rag kalit si kaloy"; // Semi-coherent, might be considered gibberish
+const report2 = "jujujujusdsdsdsdsd"; // Random gibberish
+const report3 = "dasjbdsabd uoasbdbsadusnbaodnasodnsadnosadsnadsa"; // Random gibberish
+const report4 = "Nakita ako ng mga kawatan dito sa barangay namin."; // Meaningful and valid report
+
+console.log(filterReport(report1)); // Output: "This report is invalid due to lack of meaningful content."
+console.log(filterReport(report2)); // Output: "This report is invalid due to lack of meaningful content."
+console.log(filterReport(report3)); // Output: "This report is invalid due to lack of meaningful content."
+console.log(filterReport(report4)); // Output: "Nakita ako ng mga kawatan dito sa barangay namin."
+
 
 // POST route to report a crime and upload files to IPFS
 app.post("/report", uploads.array("file[]"), async (req, res) => {
   const { description, anonyname, userIdentity } = req.body;
-  const status = req.body.status || "unread";
+  const status = req.body.status || "unverified";
   const date = new Date().toISOString().slice(0, 19).replace("T", " "); // 'YYYY-MM-DD HH:MM:SS'
 
   // Validate required fields
@@ -34,114 +40,73 @@ app.post("/report", uploads.array("file[]"), async (req, res) => {
   }
 
   try {
-    // Generate hash for the crime data (replace with your actual hashing method)
+    // Generate unique crimeId using UUID
+    const crimeId = generateCrimeId();
+
+    // Other logic remains the same...
     const dataHash = generateHash(description, date, status);
 
-    // Retrieve user identity from the database
-    const [identityResult] = await mysqlConnection
-      .promise()
-      .query("SELECT id FROM registeredUser WHERE barangay = ?", [
-        userIdentity,
-      ]);
+    // Map userIdentity to rb_id (You can expand this if needed)
+    const identityToRbId = {
+      Sangay: 1,
+      Mahay: 2,
+    };
 
-    if (identityResult.length === 0) {
-      return res.status(404).json({ error: "User identity not found" });
+    const rb_id = identityToRbId[userIdentity] || null; // Default to null if not found
+
+    const crimeCategory = classifyCrime({ description });
+    // If the crimeCategory is null (invalid), return a 400 error
+    if (!crimeCategory) {
+      return res.status(400).json({
+        error:
+          "Invalid crime category due to gibberish or unclassifiable content.",
+      });
     }
 
-    const identity = identityResult[0].id; // Get user ID from the result
+    // Handle multiple file uploads and get their links
+    let mediaLinks = await uploadFiles(req.files.map((file) => file.path));
 
-    // Classify the crime based on the description (replace with your actual classification logic)
-    const crimeCategory = classifyCrime({ description });
-
-    // Handle multiple file uploads and get their links (assuming uploadFiles returns an array of URLs or CIDs)
-    let mediaLinks = await uploadFiles(
-      req.files.map((file) => file.path) // Get file paths from req.files
-    );
-    console.log("Media Links:", mediaLinks); // Debug: Check uploaded file links
-
-    // Store the file path for later deletion
-    req.files.forEach((file) => {
-      uploadedFiles[file.filename] = path.join(
-        __dirname,
-        "uploads",
-        file.mimetype.startsWith("image/") ? "images" : "videos",
-        file.filename
-      );
+    // Create the clickable IPFS links and store them in `mediaLinks` array
+    const clickableLinks = mediaLinks.map((link) => {
+      return `https://gateway.pinata.cloud/ipfs/${link}`;
     });
-
-    // Join the array of CIDs into a single comma-separated string
-    const mediaLink = mediaLinks.length > 0 ? mediaLinks.join(",") : null;
-
-    // Log the final mediaLink to store (as a single string)
-    console.log("Final Media Link to store:", mediaLink);
-
-    // Insert the report data into MySQL
-    const [insertResult] = await mysqlConnection
-      .promise()
-      .query(
-        "INSERT INTO crime_reports (description, date, status, data_hash, anonyname, rb_id, category) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [
-          description,
-          date,
-          status,
-          dataHash,
-          anonyname,
-          identity,
-          crimeCategory,
-        ]
-      );
-
-    const insertedId = insertResult.insertId;
-
-    // Retrieve the full report data from MySQL
-    const [rows] = await mysqlConnection
-      .promise()
-      .query("SELECT * FROM crime_reports WHERE crime_id = ?", [insertedId]);
-
-    const record = rows[0]; // Full report record
-
-    console.log("MySQL: report record:", record);
+    const mediaLink =
+      clickableLinks.length > 0 ? clickableLinks.join(",") : null;
 
     if (!userIdentity) {
       return res
         .status(400)
         .json({ error: "User identity is not found in the session" });
     }
-
+    console.log(
+      `Reporting crime with ID: ${crimeId}, Category: ${crimeCategory}, Media Link: ${mediaLink}, description: ${description}
+      ${anonyname}, ${date}, ${status}, ${dataHash}, ${rb_id}`
+    ); // Log the generated crimeId
+    // Connect to Fabric and submit the crime report
     try {
-      // Connect to Fabric using the user identity and organization
-      const orgMSP = userIdentity === "Mahay" ? "Org1MSP" : "Org2MSP"; // Set OrgMSP based on user identity
-      const gatewayResponse = await connectToFabric(userIdentity, orgMSP); // Use the session's user identity
+      const orgMSP = userIdentity === "Mahay" ? "Org1MSP" : "Org2MSP";
+      const gatewayResponse = await connectToFabric(userIdentity, orgMSP);
       if (!gatewayResponse.success) {
         return res.status(500).json({ error: "Failed to connect to Fabric" });
       }
 
       const gateway = gatewayResponse.gateway;
-
-      // Check if gateway is valid and connected
-      if (!gateway || !gateway.getNetwork) {
-        return res
-          .status(500)
-          .json({ error: "Failed to get network from Fabric Gateway" });
-      }
-
       const network = await gateway.getNetwork("mychannel");
       const contract = network.getContract("app");
 
-      // Send the full report data to Fabric
+      // Send the full report data to Fabric with the new crimeId
       await contract.submitTransaction(
         "reportCrime",
-        String(record.crime_id),
-        String(record.description),
-        String(record.date),
-        String(record.status),
-        String(record.data_hash),
-        String(record.anonyname),
-        String(record.rb_id),
-        String(record.category)
+        String(crimeId), // Use dynamically generated crimeId
+        String(description),
+        String(date),
+        String(status),
+        String(dataHash),
+        String(anonyname),
+        String(rb_id),
+        String(crimeCategory),
+        String(mediaLink)
       );
-
-      console.log("📨 Full report submitted to Fabric:", record);
       res.json({ message: "✅ Crime reported successfully" });
       gateway.disconnect();
     } catch (fabricError) {

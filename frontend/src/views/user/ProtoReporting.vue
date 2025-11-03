@@ -48,6 +48,7 @@
 
         <!-- File Upload -->
         <div class="mt-3">
+          <p>Optional</p>
           <label for="file-upload" class="btn btn-primary">
             <i class="bi bi-upload"></i> Upload an Image or Video
           </label>
@@ -75,6 +76,14 @@
         <div class="d-flex justify-content-end mt-3">
           <button class="btn btn-primary" @click="submitReport">Submit Report</button>
         </div>
+      </div>
+
+      <div v-if="successMessage" class="text-success text-center" role="alert">
+        {{ successMessage }}
+      </div>
+
+      <div v-if="errorMessage" class="text-danger text-center" role="alert">
+        {{ errorMessage }}
       </div>
     </div>
 
@@ -145,6 +154,7 @@
 <script>
 import axios from 'axios';
 import UserGuide from '@/components/user/UserGuide.vue';
+import isGibberish from 'is-gibberish';
 
 export default {
   components: {
@@ -152,6 +162,8 @@ export default {
   },
   data() {
     return {
+      successMessage: '',
+      errorMessage: '',
       anonymousName: '',
       description: '',
       reports: [],
@@ -171,6 +183,20 @@ export default {
     },
   },
   methods: {
+    filterReport(report) {
+      // Check if the report is gibberish using the 'is-gibberish' package
+      if (isGibberish(report)) {
+        return 'This report is invalid due to lack of meaningful content.';
+      }
+
+      // Further validation to check if the report is too short to be considered meaningful
+      if (report.trim().length < 10) {
+        return 'This report is too short to be meaningful.';
+      }
+
+      // If the report passes the gibberish check and is sufficiently long, return it as valid
+      return report;
+    },
     toggleTab(tab) {
       if (this.activeTab === tab) {
         this.activeTab = '';
@@ -260,6 +286,11 @@ export default {
         return;
       }
 
+      if (isGibberish(this.description)) {
+        alert('Please enter a valid description.');
+        return;
+      }
+
       const formData = new FormData();
       formData.append('anonyname', this.anonymousName);
       formData.append('description', this.description);
@@ -274,27 +305,29 @@ export default {
         });
       }
 
-      // Show upload status
-      this.uploadStatus = 'Uploading...';
-
       // Send the form data to the server
       axios.post('http://localhost:3000/report', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       .then(() => {
-        alert('Report submitted successfully!');
+         // Reset form fields after submission
+        this.anonymousName = '';
+        this.description = '';
+        this.previewUrls = [];
+        this.uploadedFileNames = [];
+        this.uploadStatus = '';
+
+        this.successMessage = 'Report submitted successfully!';
+
+        setTimeout(() => {
+          this.successMessage = '';
+        }, 3000);  // Clears after 3 seconds
       })
       .catch((error) => {
         this.uploadStatus = 'Error uploading file.';
+        this.errorMessage = 'Error submitting report. Please try again.';
         console.error(error);
       });
-
-      // Reset form fields after submission
-      this.anonymousName = '';
-      this.description = '';
-      this.previewUrls = [];
-      this.uploadedFileNames = [];
-      this.uploadStatus = '';
     },
 
     async fetchUserIdentity() {

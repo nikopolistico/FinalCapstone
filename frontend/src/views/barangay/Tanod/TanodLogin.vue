@@ -20,7 +20,7 @@
             <select v-model="userIdentity" class="form-select text-white bg-dark" id="identity">
               <option value="" disabled selected>Select your location</option>
               <option value="Mahay">Brgy. Mahay</option>
-              <option value="Buenavista">Brgy. Buenavista</option>
+              <option value="Sangay">Brgy. Sangay</option>
             </select>
           </div>
 

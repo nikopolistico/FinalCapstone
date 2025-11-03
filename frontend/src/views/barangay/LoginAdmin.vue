@@ -58,13 +58,13 @@
           <select v-model="userIdentity" class="form-select text-white bg-dark" id="identity">
             <option value="" disabled selected>Select your location</option>
             <option value="org1-admin">Brgy. Mahay</option>
-            <option value="org2-admin">Brgy. Buenavista</option>
+            <option value="org2-admin">Brgy. Sangay</option>
           </select>
         </div>
 
         <!-- Display selected identity -->
         <div v-if="userIdentity" class="form-group mb-3 rounded">
-          <p class="text-center">{{ userIdentity === 'org1-admin' ? 'Brgy. Mahay' : 'Brgy. Buenavista' }}</p>
+          <p class="text-center">{{ userIdentity === 'org1-admin' ? 'Brgy. Mahay' : 'Brgy. Sangay' }}</p>
         </div>
 
         <!-- Message if no location is selected -->

@@ -39,8 +39,9 @@ const highCrimeKeywords = {
   bisaya: ["pagpatay", "saksak", "panlupig", "pagdakop", "pang-abuso"],
 };
 
-// Crime Classification Function with Language Detection and NLP
+// Crime Classification Function with Language Detection, NLP, and Gibberish Detection
 function classifyCrime(report) {
+
   let severity = "Low"; // Default is low crime
 
   // Detect the language of the description (return the first match from langdetect)
@@ -51,7 +52,6 @@ function classifyCrime(report) {
   const doc = compromise(report.description);
   const weapons = doc.match("#Weapon").out("array"); // Look for weapon-related terms
   const victims = doc.match("#Person").out("array"); // Look for person-related terms
-  const locations = doc.match("#Place").out("array"); // Look for location-related terms
 
   // If a weapon or a victim is mentioned, classify as High Crime
   if (weapons.length > 0 || victims.length > 0) {
@@ -89,7 +89,7 @@ function classifyCrime(report) {
     }
   }
 
-  return severity;
+  return severity; // Return the crime severity (either "Low" or "High")
 }
 
-export { classifyCrime }; // Export the function for use in other files
+export { classifyCrime }; // Export the classifyCrime function for use in other modules

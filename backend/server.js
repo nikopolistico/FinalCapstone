@@ -32,11 +32,10 @@ import { uploadFiles } from "./run.js"; // Import the IPFS upload function
 // Your app logic here
 app.use(
   cors({
-    origin: "http://localhost:5173", // Specify your frontend origins here
+    origin: ["http://localhost:5173", "http://192.168.1.8:5173"],
     credentials: true, // Allow cookies and session credentials
   })
 );
-
 // Session setup (with cookie configuration)
 app.use(
   session({
@@ -278,7 +277,6 @@ app.post("/updateAssignmentStatus", async (req, res) => {
   }
 });
 
-// POST route to report a crime and upload files to IPFS
 app.post("/report", uploads.array("file[]"), async (req, res) => {
   const { description, anonyname, userIdentity } = req.body;
   const status = req.body.status || "unverified";
@@ -293,91 +291,42 @@ app.post("/report", uploads.array("file[]"), async (req, res) => {
     // Generate unique crimeId using UUID
     const crimeId = generateCrimeId();
 
-    // Other logic remains the same...
+    // Generate a data hash for integrity
     const dataHash = generateHash(description, date, status);
 
     // Map userIdentity to rb_id (You can expand this if needed)
     const identityToRbId = {
-      Buenavista: 1,
+      Sangay: 1,
       Mahay: 2,
     };
 
     const rb_id = identityToRbId[userIdentity] || null; // Default to null if not found
 
+    // Classify the crime based on the description
     const crimeCategory = classifyCrime({ description });
 
     // Handle multiple file uploads and get their links
     let mediaLinks = await uploadFiles(req.files.map((file) => file.path));
 
-    // Create the clickable IPFS links and store them in `mediaLinks` array
-    const clickableLinks = mediaLinks.map((link) => {
-      return `https://gateway.pinata.cloud/ipfs/${link}`;
-    });
-    const mediaLink =
-      clickableLinks.length > 0 ? clickableLinks.join(",") : null;
+    // Create the clickable IPFS links
+    const clickableLinks = mediaLinks.map(
+      (link) => `https://gateway.pinata.cloud/ipfs/${link}`
+    );
+    const mediaLink = clickableLinks.join(","); // Join all links if there are any
 
     if (!userIdentity) {
       return res
         .status(400)
         .json({ error: "User identity is not found in the session" });
     }
+
     console.log(
-      `Reporting crime with ID: ${crimeId}, Category: ${crimeCategory}, Media Link: ${mediaLink}, description: ${description}
-      ${anonyname}, ${date}, ${status}, ${dataHash}, ${rb_id}`
-    ); // Log the generated crimeId
-    // Connect to Fabric and submit the crime report
-    try {
-      const orgMSP = userIdentity === "Mahay" ? "Org1MSP" : "Org2MSP";
-      const gatewayResponse = await connectToFabric(userIdentity, orgMSP);
-      if (!gatewayResponse.success) {
-        return res.status(500).json({ error: "Failed to connect to Fabric" });
-      }
+      `Reporting crime with ID: ${crimeId}, Category: ${crimeCategory}, Media Link: ${mediaLink}, description: ${description}, ${anonyname}, ${date}, ${status}, ${dataHash}, ${rb_id}`
+    );
 
-      const gateway = gatewayResponse.gateway;
-      const network = await gateway.getNetwork("mychannel");
-      const contract = network.getContract("app");
-
-      // Send the full report data to Fabric with the new crimeId
-      await contract.submitTransaction(
-        "reportCrime",
-        String(crimeId), // Use dynamically generated crimeId
-        String(description),
-        String(date),
-        String(status),
-        String(dataHash),
-        String(anonyname),
-        String(rb_id),
-        String(crimeCategory),
-        String(mediaLink)
-      );
-      res.json({ message: "✅ Crime reported successfully" });
-      gateway.disconnect();
-    } catch (fabricError) {
-      console.error("❌ Fabric submit error:", fabricError.message);
-      res.status(500).json({ error: "Failed to submit to Fabric" });
-    }
-  } catch (error) {
-    console.error("❌ Outer error:", error.message);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/*app.get("/reports", async (req, res) => {
-  console.log("🔍 /reports endpoint hit");
-
-  // Extract userIdentity from the query params or session
-  const userIdentity = req.query.userIdentity || req.session.userIdentity;
-
-  if (!userIdentity) {
-    return res.status(400).json({ error: "userIdentity is required" });
-  }
-
-  // Fetch pagination keys (startKey, endKey)
-  const startKey = req.query.startKey || "0"; // Default to '0' if not provided
-  const endKey = req.query.endKey || "999"; // Default to '999' if not provided
-
-  try {
+    // Now connect to the blockchain (Fabric) only if all validations pass
     const orgMSP = userIdentity === "Mahay" ? "Org1MSP" : "Org2MSP";
+
     const gatewayResponse = await connectToFabric(userIdentity, orgMSP);
     if (!gatewayResponse.success) {
       return res.status(500).json({ error: "Failed to connect to Fabric" });
@@ -387,9 +336,59 @@ app.post("/report", uploads.array("file[]"), async (req, res) => {
     const network = await gateway.getNetwork("mychannel");
     const contract = network.getContract("app");
 
-    // Call the Fabric method to fetch crime reports with startKey and endKey for pagination
+    // Submit the transaction to Fabric
+    await contract.submitTransaction(
+      "reportCrime",
+      String(crimeId), // Use dynamically generated crimeId
+      String(description),
+      String(date),
+      String(status),
+      String(dataHash),
+      String(anonyname),
+      String(rb_id),
+      String(crimeCategory),
+      String(mediaLink)
+    );
+
+    res.json({ message: "✅ Crime reported successfully" });
+    gateway.disconnect();
+  } catch (error) {
+    console.error("❌ Outer error:", error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/reports", async (req, res) => {
+  // Extract userIdentity from the query params or session
+  const userIdentity = "org1-admin"; // Or from req.query/session
+
+  if (!userIdentity) {
+    return res.status(400).json({ error: "userIdentity is required" });
+  }
+
+  // Fetch the parameters as per your chaincode method
+  const crimeId = req.query.crimeId;
+  const startKey = req.query.startKey || ""; // Default to empty string
+  const endKey = req.query.endKey || ""; // Default to empty string
+
+  try {
+    const orgMSP = userIdentity === "org1-admin" ? "Org1MSP" : "Org2MSP";
+    const gatewayResponse = await connectToFabric(userIdentity, orgMSP);
+    if (!gatewayResponse.success) {
+      return res.status(500).json({ error: "Failed to connect to Fabric" });
+    }
+
+    const gateway = gatewayResponse.gateway;
+    const network = await gateway.getNetwork("mychannel");
+    const contract = network.getContract("app");
+
+    // Call the getAllCrimes smart contract method
+    console.log(
+      `Fetching crime reports with crimeId: ${crimeId}, startKey: ${startKey}, endKey: ${endKey}`
+    );
     const result = await contract.evaluateTransaction(
-      "getAllCrimes",
+      "getAllCrimesHistory",
+      crimeId,
       startKey,
       endKey
     );
@@ -410,8 +409,9 @@ app.post("/report", uploads.array("file[]"), async (req, res) => {
       details: error.message,
     });
   }
-}); */
+});
 
+/*
 app.get("/crime/:id", async (req, res) => {
   const crimeId = req.params.id;
   console.log(`Fetching crime report for ID: ${crimeId}`); // Log the ID being queried
@@ -453,7 +453,7 @@ app.get("/crime/:id", async (req, res) => {
         "An error occurred while fetching the crime record: " + error.message,
     });
   }
-});
+});*/
 
 app.get("/blockchain/reports", async (req, res) => {
   // Fetch user identity or default to 'org1-admin'
@@ -477,7 +477,7 @@ app.get("/blockchain/reports", async (req, res) => {
 
     const identityToRbId = {
       Mahay: 2,
-      Buenavista: 1,
+      Sangay: 1,
       "org1-admin": 2, // Add mapping for org1-admin
       "org2-admin": 1, // Add mapping for org2-admin
       // Add more mappings as needed
@@ -811,22 +811,10 @@ app.get("/barangay", (req, res) => {
   res.sendFile(path.join(__dirname, "UI", "dist", "index.html"));
 });
 
-http.createServer(app).listen(3000, '0.0.0.0', () => {
-  console.log("http Server running on http://localhost:3000");
+// Start the HTTP server
+http.createServer(app).listen(3000, "0.0.0.0", () => {
+  console.log("http Server running on http://localhost:5173");
 });
-
-// HTTPS Server
-/* const sslServer = https.createServer(
-  {
-    key: fs.readFileSync("../ssl/key.pem", "utf8"),
-    cert: fs.readFileSync("../ssl/cert.pem", "utf8"),
-  },
-  app
-); */
-
-/*sslServer.listen(3001, () => {
-  console.log("HTTPS Server running on https://localhost:3001");
-});*/
 
 // Set up rate limiter for the register route to avoid brute-force attacks
 const registerLimiter = rateLimit({
@@ -908,7 +896,7 @@ app.post("/register", registerLimiter, (req, res) => {
         // Insert the new user into the database using parameterized queries
         const insertUserQuery =
           "INSERT INTO tanod_users (username, password, rb_id) VALUES (?, ?, ?)";
-        
+
         mysqlConnection.query(
           insertUserQuery,
           [username, hash, rb_id],
@@ -950,7 +938,9 @@ app.post("/register", registerLimiter, (req, res) => {
                       res.status(500).json({ error: "Commit error" });
                     });
                   }
-                  res.status(200).json({ message: "User registered successfully" });
+                  res
+                    .status(200)
+                    .json({ message: "User registered successfully" });
                 });
               }
             );
@@ -1035,7 +1025,7 @@ app.post("/login-barangay", async (req, res) => {
     `Logging in user: ${sanitizedUsername} with identity: ${sanitizedUserIdentity}`
   );
 
-  // Check if the userIdentity matches either Mahay or Buenavista
+  // Check if the userIdentity matches either Mahay or Sangay
   let expectedUsername;
   let expectedPassword;
 
@@ -1043,8 +1033,8 @@ app.post("/login-barangay", async (req, res) => {
     expectedUsername = "mahay";
     expectedPassword = "brgymahay123";
   } else if (sanitizedUserIdentity === "org2-admin") {
-    expectedUsername = "buenavista";
-    expectedPassword = "brgybuenavista";
+    expectedUsername = "sangay";
+    expectedPassword = "brgysangay123";
   } else {
     return res.status(400).json({ error: "Invalid user identity" });
   }
@@ -1085,8 +1075,8 @@ async function getStoredPasswordForUsername(username) {
   // In a real-world scenario, this would fetch data from your decentralized ledger or another system
   if (username === "mahay") {
     return bcrypt.hash("brgymahay123", 10); // Mocked password hash for 'brgymahay123'
-  } else if (username === "buenavista") {
-    return bcrypt.hash("brgybuenavista", 10); // Mocked password hash for 'brgybuenavista'
+  } else if (username === "sangay") {
+    return bcrypt.hash("brgysangay123", 10); // Mocked password hash for 'brgysangay123'
   }
   return null;
 }
@@ -1102,7 +1092,7 @@ app.post("/login", (req, res) => {
   // Map userIdentity to rb_id (You can expand this if needed)
   const identityToRbId = {
     Mahay: 2,
-    Buenavista: 1,
+    Sangay: 1,
   };
 
   const rb_id = identityToRbId[userIdentity] || null; // Default to null if not found
@@ -1135,7 +1125,9 @@ app.post("/login", (req, res) => {
 // Check session endpoint (to validate if the user is logged in)
 app.get("/check-session", (req, res) => {
   if (req.session.user) {
-    return res.status(200).json({ message: "Session is active", user: req.session.user });
+    return res
+      .status(200)
+      .json({ message: "Session is active", user: req.session.user });
   } else {
     return res.status(401).json({ message: "No active session" });
   }

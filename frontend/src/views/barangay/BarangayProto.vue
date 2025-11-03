@@ -112,7 +112,7 @@ button:hover {
 
 <script>
 
-import avatar from '@/assets/brgycaptain.png';
+import avatar from '@/assets/brgy.png';
 import axios from 'axios';
 import DashboardaView from '@/components/barangay/DashboardaView.vue';
 import Assigning from '@/components/barangay/AssigningTanod.vue';
@@ -174,7 +174,7 @@ export default {
           if (this.userIdentity === 'org1-admin') {
             this.userIdentity = 'Mahay';
           } else if (this.userIdentity === 'org2-admin') {
-            this.userIdentity = 'Buenavista';
+            this.userIdentity = 'Sangay';
           }
 
           console.log("User Identity:", this.userIdentity);

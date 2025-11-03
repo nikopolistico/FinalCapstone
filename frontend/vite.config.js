@@ -11,9 +11,4 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: {
-    host: '0.0.0.0', // Make Vite server accessible externally
-    port: 5173, // Use the same port (default is 5173)
-    disableHostCheck: true, // Allow external devices (including mobile) to connect
-  },
 })

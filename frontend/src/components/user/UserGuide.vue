@@ -1,8 +1,8 @@
 <template>
   <div class="overlay">
-    <div class="user-guide">
-      <div class="guide-text">
-      <h2>Welcome to the BlockNomy-mity System</h2>
+    <div class="user-guide border border-info p-2 rounded">
+      <div class="text-white rounded">
+      <h2>Welcome to BlockWatch System</h2>
       <p>This video will help you understand how to use the system.</p>
       </div>
       <!-- Video element to show the guidelines -->
@@ -59,14 +59,6 @@ export default {
   max-width: 600px;
   width: 100%;
   text-align: center;
-  border: 2px solid rgb(15, 254, 51);
-}
-
-.guide-text {
-  border-radius: 20px;
-  background-color: rgb(3, 3, 3);
-  color: rgb(15, 254, 51);
-  margin-bottom: 20px;
 }
 
 .guide-video {

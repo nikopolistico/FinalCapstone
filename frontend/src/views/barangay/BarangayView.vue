@@ -10,7 +10,7 @@
           <select v-model="userIdentity" class="form-select" id="identity">
             <option value="" disabled selected>Select your location</option>
             <option value="org1-admin">Brgy. Mahay</option>
-            <option value="org2-admin">Brgy. Buenavista</option>
+            <option value="org2-admin">Brgy. Sangay</option>
           </select>
         </div>
 
@@ -60,7 +60,7 @@
           <!-- Error or Success Message -->
           <p :class="statusColor" class="message text-center" v-if="connectionStatus">{{ connectionStatus }}</p>
         </div>
-        
+
       </div>
     </div>
   </div>

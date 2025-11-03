@@ -152,6 +152,7 @@
         <div class="card bg-transparent text-light border-0 rounded-1 shadow-lg">
           <div class="card-header bg-dark">
             <h2>List of Registered Tanods</h2>
+            <p class="text-success text-end position-absolute top-0 end-0 m-3">.</p>
           </div>
           <div class="card-body">
             <!-- Table to display registered tanods -->
@@ -185,6 +186,12 @@
     </div>
   </div>
 </template>
+
+<style scoped>
+.bi{
+  background-color: transparent;
+}
+</style>
 
 <script>
 import axios from 'axios';
